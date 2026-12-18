@@ -1,0 +1,31 @@
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: fade 1.6s ease forwards;
+}
+
+.number {
+  font-family: "Segoe UI", "Arial Black", sans-serif;
+  font-size: 28vw;
+  font-weight: 800;
+  line-height: 1;
+  color: white;
+  padding: 0.05em 0.28em 0.08em;
+  border-radius: 0.18em;
+  background: rgba(0, 0, 0, 0.45);
+  text-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+}
+
+@keyframes fade {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  72% { opacity: 1; }
+  100% { opacity: 0; }
+}

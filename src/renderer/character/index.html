@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Flip</title>
+  <link rel="stylesheet" href="./character.css">
+  <style>
+    @font-face {
+      font-family: "Fredoka";
+      src: url("../../../assets/fonts/Fredoka-Bold.ttf") format("truetype");
+      font-weight: 100 900;
+      font-display: block;
+    }
+  </style>
+</head>
+<body class="state-idle">
+  <!--
+    The window shrinks to this content. It does not cover the rest of the
+    screen, so the mouse outside Flip is never touched.
+  -->
+  <div class="stage">
+    <div class="menu model-menu" id="model-menu" hidden>
+      <button class="menu-btn model-choice" type="button" data-model="fast">
+        <span class="count-bar" aria-hidden="true"></span>
+        Fast
+      </button>
+      <button class="menu-btn model-choice" type="button" data-model="hard">Hard</button>
+    </div>
+    <div class="menu" id="menu" hidden>
+      <button class="menu-btn" id="pause-toggle" type="button" data-action="pause" aria-label="Pause">
+        <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>
+        <svg class="icon-resume" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M8 6v12l10-6z"></path></svg>
+      </button>
+      <button class="menu-btn record" type="button" data-action="record" aria-label="Record monitor 1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"></circle></svg>
+      </button>
+      <button class="menu-btn" type="button" data-action="folder" aria-label="Open saved folder">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5v-9z"></path></svg>
+      </button>
+    </div>
+    <div class="badges">
+      <div class="rec-badge" id="rec-badge" hidden aria-label="Recording"></div>
+    </div>
+    <div class="bubble hidden">
+      <svg class="cloud-art" aria-hidden="true">
+        <defs>
+          <clipPath id="cloud-clip" clipPathUnits="userSpaceOnUse">
+            <path id="cloud-clip-path"></path>
+          </clipPath>
+        </defs>
+        <path class="cloud-fill" id="cloud-fill"></path>
+        <g class="cloud-web" id="cloud-web" clip-path="url(#cloud-clip)"></g>
+        <path class="cloud-rim" id="cloud-rim"></path>
+        <g class="story-layer" id="story-layer"></g>
+      </svg>
+      <div class="answer-tools">
+        <button class="stop-speech" type="button" aria-label="Stop" title="Stop" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"></rect></svg>
+        </button>
+        <button class="follow" type="button" aria-label="Ask a follow-up" title="Ask a follow-up" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14.5V17L4 12l5-5v2.6c4 .3 6.8 1.8 8.4 4.8-1.7-2-4.2-3-8.4-3.1z"></path></svg>
+        </button>
+        <button class="copy" type="button" aria-label="Copy answer" hidden>
+          <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="13" rx="1.5"></rect><path d="M6 16H5.5A1.5 1.5 0 0 1 4 14.5v-10A1.5 1.5 0 0 1 5.5 3h8A1.5 1.5 0 0 1 15 4.5V6"></path></svg>
+          <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M5 12.5 9.2 17 19 7"></path></svg>
+        </button>
+        <button class="close" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+        </button>
+      </div>
+      <div class="answer-scroll" tabindex="-1">
+        <p class="text"></p>
+        <p class="note" hidden></p>
+        <p class="voice-error" hidden></p>
+      </div>
+    </div>
+    <div class="listen-panel" hidden>
+      <p class="listen-label">Listening...</p>
+      <button class="done" type="button" hidden>Done</button>
+    </div>
+    <div class="sprite-slot">
+      <div class="pause-badge" id="pause-badge" hidden aria-label="Paused">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>
+      </div>
+      <div class="mascot-wrap">
+        <svg class="listen-web" viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <radialGradient id="listen-glow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#FF7A2A" stop-opacity="0.85"></stop>
+              <stop offset="42%" stop-color="#E8641E" stop-opacity="0.34"></stop>
+              <stop offset="100%" stop-color="#E8641E" stop-opacity="0"></stop>
+            </radialGradient>
+          </defs>
+          <circle class="web-glow" cx="100" cy="100" r="99" fill="url(#listen-glow)"></circle>
+          <g class="web-lines"></g>
+        </svg>
+        <img class="sprite" alt="Flip" draggable="false" src="../../../assets/flip.png" data-interactive>
+      </div>
+    </div>
+  </div>
+  <script>
+    if (!window.flip) {
+      let onState = function () {};
+      window.flip = {
+        onState(callback) { onState = callback; },
+        previewState(payload) { onState(payload); },
+        onMode() {},
+        onSpeech() {},
+        setContentSize() {},
+        onContentFit() {},
+        speechDrained() {},
+        dismiss() {},
+        askStart() {},
+        askStop() {},
+        menuAction() {},
+        stopSpeech() {},
+        dragStart() {},
+        dragEnd() { return Promise.resolve({ moved: false }); },
+        singleClick() { return Promise.resolve({ handled: false }); },
+        copyAnswer() {},
+      };
+    }
+  </script>
+  <script type="module" src="./character.js"></script>
+  <script type="module">
+    const mode = location.hash.replace("#", "");
+    if (mode) {
+      document.body.style.background = "#000";
+      window.addEventListener("load", () => {
+        setTimeout(() => {
+          const rect = document.body.getBoundingClientRect();
+          const stage = document.querySelector(".stage").getBoundingClientRect();
+          const bubble = document.querySelector(".bubble").getBoundingClientRect();
+          const img = document.querySelector(".sprite");
+          let sx = 0;
+          let sy = 0;
+          let node = img;
+          while (node && node !== document.body) {
+            sx += node.offsetLeft;
+            sy += node.offsetTop;
+            node = node.offsetParent;
+          }
+          sx += img.offsetWidth / 2;
+          sy += img.offsetHeight;
+          const tag = document.createElement("meta");
+          tag.name = "preview-size";
+          tag.content = `${Math.ceil(rect.width)}x${Math.ceil(rect.height)} stage ${Math.ceil(stage.width)}x${Math.ceil(stage.height)} bubble ${Math.ceil(bubble.width)}x${Math.ceil(bubble.height)} spider ${sx.toFixed(1)},${sy.toFixed(1)}`;
+          document.head.append(tag);
+        }, 200);
+      });
+    }
+    if (!mode || !window.flip.previewState) {
+      // The real app drives state over IPC. The hash is only for screenshots.
+    } else if (mode === "listening") {
+      window.flip.previewState({ state: "listening", text: "Listening…" });
+    } else if (mode === "short") {
+      window.flip.previewState({
+        state: "talking",
+        text: "There are about 787 Whataburgers in Texas right now. San Antonio has the most, at 59 stores.",
+      });
+    } else if (mode === "long") {
+      window.flip.previewState({
+        state: "talking",
+        text: "There are about 787 Whataburgers in Texas right now. San Antonio has the most, at 59 stores. Houston is next, then Dallas, and the rest are spread through the smaller cities. The count moves when a store opens or closes, so a later check can land a little higher or lower. If you want the list for one city, say which one.",
+      });
+    } else if (mode === "thinking") {
+      window.flip.previewState({ state: "thinking", text: "Thinking…" });
+    } else if (mode === "hard") {
+      window.flip.previewState({ state: "thinking", text: "Thinking hard…" });
+    }
+  </script>
+</body>
+</html>

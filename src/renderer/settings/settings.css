@@ -1,0 +1,70 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #1a1410;
+  color: #fff8f2;
+  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+}
+
+form {
+  padding: 20px 22px 32px;
+  max-width: 520px;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.help,
+.hint,
+.status {
+  color: #f0d2b8;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.hint { margin: -4px 0 12px; }
+
+label {
+  display: block;
+  margin: 12px 0 6px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+input,
+select,
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px solid #4a382c;
+  border-radius: 8px;
+  background: #2a211c;
+  color: #fff8f2;
+  font: inherit;
+}
+
+textarea { resize: vertical; }
+
+button {
+  margin-top: 8px;
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 18px;
+  background: #ff7a18;
+  color: #1a1008;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover { background: #ff9342; }
+
+code {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+}

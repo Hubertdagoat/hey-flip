@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Flip settings</title>
+  <link rel="stylesheet" href="./settings.css">
+</head>
+<body>
+  <form id="form">
+    <h1>Flip settings</h1>
+    <p class="help">
+      Your API key is not here. It lives in the <code>.env</code> file next to
+      <code>package.json</code>. Save this form, then ask Flip a new question.
+      Quit and run <code>npm start</code> again if you change the speech engine.
+    </p>
+
+    <label>
+      Fast model
+      <input name="modelsFast" autocomplete="off" spellcheck="false">
+    </label>
+    <p class="hint">Used by the Fast button. Default is claude-haiku-5-5.</p>
+
+    <label>
+      Hard model
+      <input name="modelsHard" autocomplete="off" spellcheck="false">
+    </label>
+    <p class="hint">Used by the Hard button. Default is claude-sonnet-5-5.</p>
+
+    <label>
+      Thinking effort
+      <select name="effort">
+        <option value="low">low (faster)</option>
+        <option value="medium">medium</option>
+        <option value="high">high</option>
+        <option value="xhigh">xhigh</option>
+        <option value="max">max (slowest)</option>
+      </select>
+    </label>
+
+    <label>
+      Monitor Flip starts on
+      <input name="characterMonitor" type="number" min="1" max="12" step="1">
+    </label>
+    <p class="hint">1 is the primary screen. Other screens are numbered left to right, then top to bottom. The numbers flash when Flip starts. Saving a new number moves him.</p>
+
+    <label>
+      Silence before Flip stops listening (milliseconds)
+      <input name="vadSilenceMs" type="number" min="400" max="4000" step="50">
+    </label>
+
+    <label>
+      Question screenshot long edge (pixels)
+      <input name="maxLongEdge" type="number" min="640" max="3840" step="10">
+    </label>
+    <p class="hint">1920 keeps small text readable. Higher is sharper and slower.</p>
+
+    <label>
+      Speech engine
+      <select name="sttEngine">
+        <option value="transformers">transformers (works after npm install)</option>
+        <option value="whisper.cpp">whisper.cpp (optional, can use the GPU)</option>
+      </select>
+    </label>
+
+    <label>
+      Speech model
+      <input name="sttModel" autocomplete="off" spellcheck="false">
+    </label>
+
+    <label>
+      Speech device
+      <select name="sttDevice">
+        <option value="auto">auto (GPU, then the small CPU model)</option>
+        <option value="gpu">gpu</option>
+        <option value="cpu">cpu</option>
+      </select>
+    </label>
+    <p class="hint">auto loads Whisper large-v3-turbo on the NVIDIA GPU (DirectML). If that fails, Flip uses the small English model on the CPU and writes the reason in the log. Speech stays in English.</p>
+
+    <label>
+      whisper.cpp program
+      <input name="whisperCppExe" autocomplete="off" spellcheck="false" placeholder="C:\Tools\whisper\whisper-cli.exe">
+    </label>
+
+    <label>
+      whisper.cpp model file
+      <input name="whisperCppModel" autocomplete="off" spellcheck="false" placeholder="C:\Tools\whisper\ggml-base.en.bin">
+    </label>
+
+    <label>
+      Qwen model
+      <select name="qwenModel">
+        <option value="0.6B">0.6B</option>
+        <option value="1.7B">1.7B</option>
+      </select>
+    </label>
+    <p class="hint">0.6B is the faster Qwen voice. 1.7B is the larger one. Saving a different size restarts Qwen. The tray Voice menu can switch it too.</p>
+
+    <label>
+      Qwen speaker
+      <select name="qwenSpeaker">
+        <option value="Aiden">Aiden</option>
+        <option value="Ryan">Ryan</option>
+        <option value="Serena">Serena</option>
+      </select>
+    </label>
+    <p class="hint">The next answer uses this speaker. Qwen does not restart.</p>
+
+    <label>
+      Voice engine
+      <select name="ttsEngine">
+        <option value="kokoro">Kokoro (local female voice)</option>
+        <option value="windows-sapi">Windows voice</option>
+      </select>
+    </label>
+
+    <label>
+      Voice
+      <select name="ttsVoice">
+        <option value="af_heart">Heart (af_heart)</option>
+        <option value="af_bella">Bella (af_bella)</option>
+        <option value="af_nicole">Nicole (af_nicole)</option>
+        <option value="af_sky">Sky (af_sky)</option>
+      </select>
+    </label>
+    <p class="hint">Kokoro talks as soon as the first sentence is ready. The tray menu Voice switches this without restarting. The Windows voice is used automatically if Kokoro cannot load.</p>
+
+    <label>
+      Voice speed (0.5 slow, 2 fast)
+      <input name="ttsSpeed" type="number" min="0.5" max="2" step="0.1" value="1">
+    </label>
+
+    <label>
+      Windows voice rate (-10 slow, 10 fast)
+      <input name="ttsRate" type="number" min="-10" max="10" step="1">
+    </label>
+
+    <button type="submit">Save</button>
+    <p class="status" id="status" role="status"></p>
+  </form>
+  <script src="./settings.js"></script>
+</body>
+</html>

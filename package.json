@@ -1,0 +1,78 @@
+{
+  "name": "flip",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Flip, a Windows desktop sidekick that looks at your screen and answers out loud.",
+  "type": "module",
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node scripts/run-tests.js",
+    "build:win": "electron-builder --win nsis --x64",
+    "build:win:dir": "electron-builder --win dir --x64"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^3.8.1",
+    "dotenv": "^16.4.7",
+    "kokoro-js": "^1.2.1",
+    "mpg123-decoder": "^1.0.0"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.flip.desktop",
+    "productName": "Flip",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "qwen-server/**/*",
+      "!settings.json",
+      "package.json",
+      "node_modules/**/*",
+      "!test/**",
+      "!docs/**",
+      "!scripts/**",
+      "!data/**",
+      "!dist/**",
+      "!.env"
+    ],
+    "asarUnpack": [
+      "src/main/speak.ps1",
+      "assets/wakeword/**",
+      "assets/tray.png",
+      "assets/flip.ico",
+      "assets/flip.png",
+      "qwen-server/**",
+      "node_modules/onnxruntime-node/**",
+      "node_modules/onnxruntime-web/dist/*.wasm",
+      "node_modules/@huggingface/transformers/dist/*.wasm",
+      "node_modules/@huggingface/transformers/.cache/**",
+      "node_modules/kokoro-js/voices/**"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/flip.ico",
+      "executableName": "Flip"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Flip",
+      "runAfterFinish": true,
+      "artifactName": "Flip-Setup-${version}.exe"
+    }
+  }
+}

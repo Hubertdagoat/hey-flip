@@ -1,0 +1,39 @@
+# Installed packages. Recreated by npm install.
+node_modules/
+
+# Your API key lives here. .env.example is the safe copy to commit.
+.env
+.env.*
+!.env.example
+
+# Screenshots, mic chunks, the recycle folder, Whisper's downloaded model,
+# and Flip's log. All of this stays on your PC.
+data/
+models/
+
+# Recordings and question history when %LOCALAPPDATA% is unset.
+# On Windows these live under %LOCALAPPDATA%\Flip\Saved, outside the project.
+Saved/
+
+# Library caches if a run writes them in the project folder.
+.cache/
+cache/
+
+# Build output, if you package the app later.
+dist/
+out/
+
+# Qwen3-TTS lives on this PC, next to the app. Not part of the repo.
+python312/
+qwen-venv/
+qwen-models/
+qwen-cache/
+**/__pycache__/
+*.pyc
+
+*.log
+.DS_Store
+Thumbs.db
+
+# Local settings written by Flip on first run.
+settings.json

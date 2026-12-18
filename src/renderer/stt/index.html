@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Flip speech</title>
+  <!--
+    transformers.web.js asks for these packages by name. A page cannot
+    look up node_modules unless this map tells it where the files are.
+  -->
+  <script type="importmap">
+  {
+    "imports": {
+      "onnxruntime-common": "../../../node_modules/onnxruntime-common/dist/esm/index.js",
+      "onnxruntime-web": "../../../node_modules/onnxruntime-web/dist/ort.webgpu.bundle.min.mjs"
+    }
+  }
+  </script>
+</head>
+<body>
+  <script type="module" src="./stt.js"></script>
+</body>
+</html>
