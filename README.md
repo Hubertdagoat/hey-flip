@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/demo.webp" alt="Hey Flip demo" width="420"></p>
+
 <p align="center"><img src="assets/flip.png" alt="Flip" width="180"></p>
 
 # Hey Flip
