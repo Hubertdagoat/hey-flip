@@ -415,6 +415,113 @@ export function storyBubbleBox({
 }
 
 /**
+ * The visible spider inside the fixed 562x705 page, in CSS pixels.
+ * .stage pads the bottom by 8px, .sprite is 260px wide, and flip.png is
+ * 960x805, so the sprite is 260 x 218 (260 * 805 / 960). It is centered
+ * horizontally: left (562 - 260) / 2 = 151. Bottom 705 - 8 = 697, top 479.
+ * Everything else in the page (the area above him, the side margins) is
+ * transparent and may hang off a monitor.
+ */
+export const SPIDER_BOX = { left: 151, top: 479, width: 260, height: 218 };
+
+function spiderRectOf(rect) {
+  return {
+    x: rect.x + SPIDER_BOX.left,
+    y: rect.y + SPIDER_BOX.top,
+    width: SPIDER_BOX.width,
+    height: SPIDER_BOX.height,
+  };
+}
+
+/** True when every part of the spider lies on some work area (monitors that touch count together). */
+function spiderCovered(spider, areas) {
+  let pieces = [{ x1: spider.x, y1: spider.y, x2: spider.x + spider.width, y2: spider.y + spider.height }];
+  for (const area of areas) {
+    const next = [];
+    for (const piece of pieces) {
+      const ix1 = Math.max(piece.x1, area.x);
+      const iy1 = Math.max(piece.y1, area.y);
+      const ix2 = Math.min(piece.x2, area.x + area.width);
+      const iy2 = Math.min(piece.y2, area.y + area.height);
+      if (ix1 >= ix2 || iy1 >= iy2) {
+        next.push(piece);
+        continue;
+      }
+      if (piece.y1 < iy1) next.push({ x1: piece.x1, y1: piece.y1, x2: piece.x2, y2: iy1 });
+      if (iy2 < piece.y2) next.push({ x1: piece.x1, y1: iy2, x2: piece.x2, y2: piece.y2 });
+      if (piece.x1 < ix1) next.push({ x1: piece.x1, y1: iy1, x2: ix1, y2: iy2 });
+      if (ix2 < piece.x2) next.push({ x1: ix2, y1: iy1, x2: piece.x2, y2: iy2 });
+    }
+    pieces = next;
+    if (!pieces.length) return true;
+  }
+  return pieces.length === 0;
+}
+
+function clampSpiderInto(spider, area) {
+  const maxX = area.x + Math.max(0, area.width - spider.width);
+  const maxY = area.y + Math.max(0, area.height - spider.height);
+  return {
+    x: Math.min(Math.max(spider.x, area.x), maxX),
+    y: Math.min(Math.max(spider.y, area.y), maxY),
+  };
+}
+
+function distanceToArea(px, py, area) {
+  const nx = Math.min(Math.max(px, area.x), area.x + area.width);
+  const ny = Math.min(Math.max(py, area.y), area.y + area.height);
+  return Math.hypot(px - nx, py - ny);
+}
+
+/**
+ * Where a released drag parks Flip. Only the visible spider has to stay on
+ * screen; the transparent page around him may overhang a monitor edge.
+ * Returns the dropped position unchanged when the whole spider lies on the
+ * monitors, even if it straddles two monitors that touch. Otherwise the
+ * spider is pulled onto the work area it overlaps most, or, when it is in a
+ * gap between monitors, onto the closest work area. The size is returned
+ * unchanged. Never falls back to an old spot.
+ */
+export function clampDropToSpider(rect, displays) {
+  const keep = { x: Math.round(rect.x), y: Math.round(rect.y), width: rect.width, height: rect.height };
+  const list = displays || [];
+  if (!list.length) return keep;
+  const spider = spiderRectOf(rect);
+  const areas = list.map(workAreaOf);
+  if (spiderCovered(spider, areas)) return keep;
+
+  let best = null;
+  let bestOverlap = 0;
+  for (const area of areas) {
+    const overlap = intersectionArea(spider, area);
+    if (overlap > bestOverlap) {
+      bestOverlap = overlap;
+      best = area;
+    }
+  }
+  if (!best) {
+    const cx = spider.x + spider.width / 2;
+    const cy = spider.y + spider.height / 2;
+    let bestDistance = Infinity;
+    for (const area of areas) {
+      const distance = distanceToArea(cx, cy, area);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = area;
+      }
+    }
+  }
+  const fitted = clampSpiderInto(spider, best);
+  const parked = {
+    x: Math.round(rect.x + fitted.x - spider.x),
+    y: Math.round(rect.y + fitted.y - spider.y),
+    width: rect.width,
+    height: rect.height,
+  };
+  return parked;
+}
+
+/**
  * Clamp only the position. The size passed in is returned unchanged so a
  * release-clamp cannot adopt a DPI-scaled read-back.
  * Returns null when the window misses every work area.

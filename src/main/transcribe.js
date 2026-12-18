@@ -49,6 +49,10 @@ function onWorkerMessage(message) {
       job.reject(new Error(message.message));
       pending.delete(key);
     }
+    // Whisper on WebGPU lives in the hidden GPU window, not in the helper.
+    // A helper crash must not throw away that ready model or swap the
+    // resolved ready promise for one that only the helper could resolve.
+    if (activeRuntime === "webgpu") return;
     active = null;
     if (loadGeneration) {
       readyPromise = new Promise((resolve, reject) => {
@@ -127,6 +131,7 @@ function ensureLoaded(settings) {
     for (const attempt of plan.attempts) {
       try {
         if (attempt.device === "webgpu") {
+          activeRuntime = "webgpu";
           log("info", `Loading speech model ${attempt.model} on webgpu (${describeDtype(attempt.dtype)}).`);
           await loadWebGpu(attempt, transcribeOptions(attempt.model, 16000));
           active = attempt;
@@ -143,6 +148,7 @@ function ensureLoaded(settings) {
         return active;
       } catch (error) {
         lastError = error;
+        if (attempt.device === "webgpu") activeRuntime = "helper";
         log("error", `Speech model did not start on ${attempt.device} (${attempt.model}): ${error.message}`);
       }
     }

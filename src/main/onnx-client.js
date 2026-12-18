@@ -7,6 +7,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { app, utilityProcess } from "electron";
+import { onnxHelperCwd } from "../logic/app-paths.js";
 import { log } from "./log.js";
 
 const hostPath = path.join(path.dirname(fileURLToPath(import.meta.url)), "onnx-host.js");
@@ -48,10 +49,16 @@ function spawn() {
   spawned = false;
   const proc = utilityProcess.fork(hostPath, [], {
     serviceName: "flip-onnx",
-    cwd: app.getAppPath(),
-    stdio: "inherit",
+    cwd: onnxHelperCwd({ appPath: app.getAppPath(), resourcesPath: process.resourcesPath }),
+    stdio: "pipe",
   });
   child = proc;
+  let helperOutput = "";
+  const keepOutput = (chunk) => {
+    helperOutput = (helperOutput + chunk.toString()).slice(-1200);
+  };
+  proc.stderr?.on("data", keepOutput);
+  proc.stdout?.on("data", keepOutput);
   proc.on("spawn", () => {
     if (mine !== generation) return;
     spawned = true;
@@ -69,6 +76,9 @@ function spawn() {
   proc.on("exit", (code) => {
     if (disposed || mine !== generation) return;
     log("error", `ONNX process exited (${code}). Restarting it. Kokoro and Whisper load one at a time.`);
+    if (code !== 0 && helperOutput.trim()) {
+      log("error", "ONNX process output: " + helperOutput.trim().replace(/\s+/g, " ").slice(-600));
+    }
     child = null;
     spawned = false;
     mailbox.length = 0;

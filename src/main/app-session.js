@@ -13,6 +13,7 @@ import {
   sortDisplays,
   chooseStartPosition,
   clampPosition,
+  clampDropToSpider,
   commitSize,
   boundsWrites,
   FLIP_PAGE,
@@ -866,8 +867,9 @@ export async function startSession({ isQuitting, onQuit }) {
     const finished = stopDrag();
     if (!finished?.moved || win.isDestroyed()) return { moved: false };
     const [x, y] = win.getPosition();
-    const clamped = clampPosition({ x, y, ...logicalSize }, finished.displays);
-    const parked = clamped || { ...finished.lastGood, ...logicalSize };
+    // Only the visible spider must stay on a monitor. The transparent page
+    // around him may hang off, so a drop on a short monitor stays put.
+    const parked = clampDropToSpider({ x, y, ...logicalSize }, currentDisplays());
     placeBounds({ x: parked.x, y: parked.y, width: logicalSize.width, height: logicalSize.height }, "park");
     const point = spiderPoint(logicalSize.width, logicalSize.height);
     anchor = { x: parked.x + point.spiderX, y: parked.y + point.spiderY };
@@ -958,6 +960,7 @@ export async function startSession({ isQuitting, onQuit }) {
 
   ipcMain.on("flip:dismiss", (event) => {
     if (event.sender !== win.webContents) return;
+    log("info", "Ask: dismissed.");
     flow.cancel();
     tts.stop();
     listening = false;

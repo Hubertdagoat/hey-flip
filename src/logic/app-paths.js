@@ -55,6 +55,19 @@ export function resolveAppPaths({ root, env = {}, defaultApp, execPath = "" } = 
   };
 }
 
+/**
+ * Working folder for the ONNX helper process. A packaged app's path is
+ * the app.asar file, and a process cannot start in a file, so the helper
+ * exits at once. Use the resources folder beside app.asar instead.
+ */
+export function onnxHelperCwd({ appPath = "", resourcesPath = "" } = {}) {
+  const text = String(appPath || "");
+  if (/\.asar$/i.test(text)) {
+    return resourcesPath || text.replace(/[\\/][^\\/]+$/, "");
+  }
+  return text;
+}
+
 export function ensureParentDir(filePath) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
 }

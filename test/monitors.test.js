@@ -10,6 +10,8 @@ import {
   matchSources,
   clampWindow,
   clampPosition,
+  clampDropToSpider,
+  SPIDER_BOX,
   commitSize,
   fitContentSize,
   placeContentWindow,
@@ -571,4 +573,72 @@ test("capture sources match display ids, with an order fallback", () => {
 
   const ordered = matchSources([{ name: "a" }, { name: "b" }, { name: "c" }], numbered);
   assert.deepEqual(ordered.map((item) => item.source.name), ["a", "b", "c"]);
+});
+
+function spiderOnSomeWorkArea(rect, displays) {
+  const spider = {
+    x: rect.x + SPIDER_BOX.left,
+    y: rect.y + SPIDER_BOX.top,
+    width: SPIDER_BOX.width,
+    height: SPIDER_BOX.height,
+  };
+  return fullyInside(spider, displays);
+}
+
+test("the spider box matches the CSS: 260x218 sprite, centered, 8px above the page bottom", () => {
+  assert.deepEqual(SPIDER_BOX, { left: 151, top: 479, width: 260, height: 218 });
+  assert.equal(SPIDER_BOX.top + SPIDER_BOX.height, 697);
+  assert.equal(SPIDER_BOX.left * 2 + SPIDER_BOX.width, 562);
+});
+
+test("a drop on monitor 2 stays where it was dropped, even when the transparent page hangs off", () => {
+  const displays = userLayout();
+  const size = { width: 562, height: 705 };
+  // Downward drags from the top of monitor 2 (window top -712).
+  for (const dy of [0, 25, 100, 200, 300, 450, 600]) {
+    const drop = { x: 300, y: -712 + dy, ...size };
+    if (!spiderOnSomeWorkArea(drop, displays)) continue;
+    const parked = clampDropToSpider(drop, displays);
+    assert.deepEqual({ x: parked.x, y: parked.y }, { x: drop.x, y: drop.y }, `down ${dy}`);
+  }
+  // The old whole-window clamp pulled a 100px downward drag back to y -705.
+  const down = { x: 300, y: -612, ...size };
+  assert.equal(clampPosition(down, displays).y, -705);
+  assert.equal(clampDropToSpider(down, displays).y, -612);
+
+  // Rightward drags across monitor 2, including past the old x 718 limit.
+  for (const x of [0, 300, 718, 800, 869]) {
+    const drop = { x, y: -712, ...size };
+    if (!spiderOnSomeWorkArea(drop, displays)) continue;
+    const parked = clampDropToSpider(drop, displays);
+    assert.deepEqual({ x: parked.x, y: parked.y }, { x, y: -712 }, `right ${x}`);
+  }
+  assert.equal(clampPosition({ x: 800, y: -712, ...size }, displays).x, 718);
+  assert.equal(clampDropToSpider({ x: 800, y: -712, ...size }, displays).x, 800);
+});
+
+test("a drop with the spider in the gap between monitors goes to the nearest monitor", () => {
+  const displays = userLayout();
+  const size = { width: 562, height: 705 };
+  // Window at x 1300, y -712: spider spans x 1451..1711, y -233..-15.
+  // Monitor 2 ends at x 1280, monitor 3 starts at x 1920, primary starts at y 0.
+  const gap = { x: 1300, y: -712, ...size };
+  assert.equal(spiderOnSomeWorkArea(gap, displays), false);
+  const parked = clampDropToSpider(gap, displays);
+  assert.equal(spiderOnSomeWorkArea(parked, displays), true);
+  // Nearest work area is the primary just below (15px), so the spider drops to y 0.
+  assert.equal(parked.y + SPIDER_BOX.top, 0);
+  assert.equal(parked.x, 1300);
+
+  // Spider pushed off the left edge of monitor 2 comes back onto monitor 2.
+  const left = { x: -300, y: -712, ...size };
+  const back = clampDropToSpider(left, displays);
+  assert.equal(back.x + SPIDER_BOX.left, 0);
+  assert.equal(back.y, -712);
+
+  // Spider pushed above the top of monitor 3 comes back onto monitor 3.
+  const above = { x: 2200, y: -2100, ...size };
+  const down = clampDropToSpider(above, displays);
+  assert.equal(down.y + SPIDER_BOX.top, -1520);
+  assert.equal(down.x, 2200);
 });
