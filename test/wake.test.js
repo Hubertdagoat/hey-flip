@@ -119,7 +119,7 @@ test("non-empty mismatch rejects", () => {
     whisperText: "hey flip hard what is this",
   });
   assert.equal(hard.action, "confirm");
-  assert.equal(hard.mode, "hard");
+  assert.equal(hard.mode, "fast");
 });
 
 test("yawn with low voiced energy rejects", () => {
@@ -166,9 +166,9 @@ test("openWakeWord takes over a whisper clip and a confirmed peek hands off", ()
   assert.equal(QUESTION_END_SILENCE_MS, 1750);
 });
 
-test("hey flip picks fast or hard, and keeps a question said in the same breath", () => {
+test("hey flip wakes, drops a leftover fast or hard, and keeps a question said in the same breath", () => {
   assert.deepEqual(parseWake("Hey Flip fast"), { mode: "fast", question: "" });
-  assert.deepEqual(parseWake("Hey Flip hard"), { mode: "hard", question: "" });
+  assert.deepEqual(parseWake("Hey Flip hard"), { mode: "fast", question: "" });
   assert.deepEqual(parseWake("Hey Flip"), { mode: "fast", question: "" });
   assert.deepEqual(parseWake("hey flip"), { mode: "fast", question: "" });
   assert.deepEqual(parseWake("hay flip"), { mode: "fast", question: "" });
@@ -176,27 +176,31 @@ test("hey flip picks fast or hard, and keeps a question said in the same breath"
   assert.deepEqual(parseWake("a flip"), { mode: "fast", question: "" });
   assert.deepEqual(parseWake("hey phillip"), { mode: "fast", question: "" });
   assert.deepEqual(parseWake("Hey Flip hard, what's this error?"), {
-    mode: "hard",
+    mode: "fast",
     question: "what's this error",
   });
   assert.deepEqual(parseWake("hey flip what's on monitor 2"), {
     mode: "fast",
     question: "what's on monitor 2",
   });
-  assert.deepEqual(parseWake("hey fliphard"), { mode: "hard", question: "" });
-  assert.deepEqual(parseWake("HEY FLIPHARD"), { mode: "hard", question: "" });
+  assert.deepEqual(parseWake("hey fliphard"), { mode: "fast", question: "" });
+  assert.deepEqual(parseWake("HEY FLIPHARD"), { mode: "fast", question: "" });
   assert.deepEqual(parseWake("hey flipfast what time is it"), { mode: "fast", question: "what time is it" });
-  assert.deepEqual(parseWake("hey flip-hard"), { mode: "hard", question: "" });
-  assert.deepEqual(parseWake("hey flip hard."), { mode: "hard", question: "" });
-  assert.deepEqual(parseWake("hey fliphart"), { mode: "hard", question: "" });
-  assert.deepEqual(parseWake("heyfliphard search twitter"), { mode: "hard", question: "search twitter" });
+  assert.deepEqual(parseWake("hey flip-hard"), { mode: "fast", question: "" });
+  assert.deepEqual(parseWake("hey flip hard."), { mode: "fast", question: "" });
+  assert.deepEqual(parseWake("hey fliphart"), { mode: "fast", question: "" });
+  assert.deepEqual(parseWake("heyfliphard search twitter"), { mode: "fast", question: "search twitter" });
+  assert.deepEqual(parseWake("hey flip hard drive is failing"), {
+    mode: "fast",
+    question: "hard drive is failing",
+  });
   assert.equal(parseWake("hey flipper"), null);
   assert.deepEqual(
     wakeQuestionDecision("hey fliphard can you search on twitter and tell me if people like santiago abascal", { elapsedMs: 1000 }),
     {
       action: "ask",
-      mode: "hard",
-      modeSet: true,
+      mode: "fast",
+      modeSet: false,
       question: "can you search on twitter and tell me if people like santiago abascal",
     },
   );
@@ -206,7 +210,7 @@ test("hey flip picks fast or hard, and keeps a question said in the same breath"
   );
   assert.equal(
     wakeQuestionDecision("hey flipfast can you search on twitter", { elapsedMs: 1000 }).modeSet,
-    true,
+    false,
   );
 });
 
@@ -240,11 +244,11 @@ test("Hey Flip is spotted after other speech, and the last one wins", () => {
   assert.deepEqual(parseWake("ok hey flip"), { mode: "fast", question: "" });
   assert.deepEqual(parseWake("I said hey flip yesterday"), { mode: "fast", question: "yesterday" });
   assert.deepEqual(parseWake("hey flip fast open the door hey flip hard what time is it"), {
-    mode: "hard",
+    mode: "fast",
     question: "what time is it",
   });
   assert.deepEqual(parseWake("blah blah hey flip hard check the screen"), {
-    mode: "hard",
+    mode: "fast",
     question: "check the screen",
   });
   assert.deepEqual(parseWake("hey flip look at a flip chart"), {
@@ -258,12 +262,12 @@ test("Hey Flip is spotted after other speech, and the last one wins", () => {
 test("whisper's they flip is a wake, and a repeated transcript wakes once", () => {
   assert.deepEqual(parseWake("they flip"), { mode: "fast", question: "" });
   assert.deepEqual(parseWake("they flip they flip they flip"), { mode: "fast", question: "" });
-  assert.deepEqual(parseWake("they flip hard"), { mode: "hard", question: "" });
-  assert.deepEqual(parseWake("hey flip hart"), { mode: "hard", question: "" });
-  assert.deepEqual(parseWake("hey flip heart what is this"), { mode: "hard", question: "what is this" });
+  assert.deepEqual(parseWake("they flip hard"), { mode: "fast", question: "" });
+  assert.deepEqual(parseWake("hey flip hart"), { mode: "fast", question: "" });
+  assert.deepEqual(parseWake("hey flip heart what is this"), { mode: "fast", question: "what is this" });
   assert.equal(parseWake("go to the next one . i sad lip"), null);
-  assert.deepEqual(owwUtterance("Hard. Can you tell me?"), { mode: "hard", question: "can you tell me" });
-  assert.deepEqual(owwUtterance("hart, look at monitor 2"), { mode: "hard", question: "look at monitor 2" });
+  assert.deepEqual(owwUtterance("Hard. Can you tell me?"), { mode: "fast", question: "can you tell me" });
+  assert.deepEqual(owwUtterance("hart, look at monitor 2"), { mode: "fast", question: "look at monitor 2" });
   assert.deepEqual(owwUtterance("can you tell me"), { mode: "fast", question: "can you tell me" });
   assert.equal(WAKE_QUESTION_WAIT_MS, 6000);
   assert.deepEqual(wakeQuestionDecision("like", { elapsedMs: 800 }), {
@@ -277,19 +281,19 @@ test("whisper's they flip is a wake, and a repeated transcript wakes once", () =
     action: "ask", mode: "fast", question: "what is this", modeSet: false,
   });
   assert.deepEqual(wakeQuestionDecision("Hard. Can you tell me?", { elapsedMs: 900 }), {
-    action: "ask", mode: "hard", question: "can you tell me", modeSet: true,
+    action: "ask", mode: "fast", question: "can you tell me", modeSet: false,
   });
   assert.deepEqual(
     wakeQuestionDecision("hard, on monitor 1 what TV show is this and what episode", { elapsedMs: 1000 }),
     {
       action: "ask",
-      mode: "hard",
+      mode: "fast",
       question: "on monitor 1 what tv show is this and what episode",
-      modeSet: true,
+      modeSet: false,
     },
   );
   assert.equal(wakeQuestionDecision("hart", { elapsedMs: 200 }).action, "keep");
-  assert.equal(wakeQuestionDecision("hart", { elapsedMs: 200 }).mode, "hard");
+  assert.equal(wakeQuestionDecision("hart", { elapsedMs: 200 }).mode, "fast");
   assert.equal(allowBargeIn({ score: 0.91, speaking: true, echoCancellation: false }), false);
   assert.equal(allowBargeIn({ score: 0.95, speaking: true, echoCancellation: false }), true);
   assert.equal(allowBargeIn({ score: 0.9, speaking: true, echoCancellation: true }), true);
@@ -315,17 +319,17 @@ test("whisper's they flip is a wake, and a repeated transcript wakes once", () =
     endMs: 4000,
     placeholderShown: false,
   }), "listen");
-  assert.equal(stripLeadingWake("hey flip hard, on monitor one"), "hard on monitor one");
-  assert.equal(stripLeadingWake("hey philip hard, look"), "hard look");
-  assert.equal(stripLeadingWake("hey flick hard"), "hard");
+  assert.equal(stripLeadingWake("hey flip hard, on monitor one"), "on monitor one");
+  assert.equal(stripLeadingWake("hey philip hard, look"), "look");
+  assert.equal(stripLeadingWake("hey flick hard"), "");
   assert.equal(stripLeadingWake("a flip chart"), "a flip chart");
   const spokenHard = wakeQuestionDecision(
     "hey flip hard, on monitor one, can you tell me a little bit about this Dave Portnoy situation",
     { elapsedMs: 1000 },
   );
   assert.equal(spokenHard.action, "ask");
-  assert.equal(spokenHard.mode, "hard");
-  assert.equal(spokenHard.modeSet, true);
+  assert.equal(spokenHard.mode, "fast");
+  assert.equal(spokenHard.modeSet, false);
   assert.equal(spokenHard.question.includes("hey"), false);
   assert.equal(spokenHard.question.includes("flip"), false);
   assert.match(spokenHard.question, /^on monitor one/);
@@ -378,9 +382,9 @@ test("wake spotting returns when speech ends, including while the answer is stil
   assert.equal(wakeSpotting({ ...idle, speaking: false }), true);
 });
 
-test("the dog-walk ramble wakes on hey flip hard, including a split and a second try", () => {
+test("the dog-walk ramble wakes on hey flip, including a leftover hard, a split, and a second try", () => {
   const ramble = "i was walking my dog and eating fruit roll ups and oh that looks good hey flip hard";
-  assert.deepEqual(parseWake(ramble), { mode: "hard", question: "" });
+  assert.deepEqual(parseWake(ramble), { mode: "fast", question: "" });
   assert.deepEqual(parseWake("Hey, Flip."), { mode: "fast", question: "" });
   assert.deepEqual(parseWake("hey flick"), { mode: "fast", question: "" });
   assert.deepEqual(parseWake("heyflip"), { mode: "fast", question: "" });
@@ -394,7 +398,7 @@ test("the dog-walk ramble wakes on hey flip hard, including a split and a second
   assert.equal(head.heard, null);
   assert.equal(head.reason, "no wake phrase");
   const tail = decideWake({ carry: head.carry, woke: head.woke, transcript: "flip hard" });
-  assert.deepEqual(tail.heard, { mode: "hard", question: "" });
+  assert.deepEqual(tail.heard, { mode: "fast", question: "" });
 
   const again = decideWake({ carry: tail.carry, woke: tail.woke, transcript: "hey flip what time is it" });
   assert.deepEqual(again.heard, { mode: "fast", question: "what time is it" });
@@ -406,7 +410,7 @@ test("a compression-flagged transcript that already says hey flip is kept", () =
   assert.equal(problem.junk, true);
   assert.ok(problem.reasons.includes("compression"));
   assert.equal(keepWakeTranscript(repeated), true);
-  assert.equal(parseWake(repeated)?.mode, "hard");
+  assert.equal(parseWake(repeated)?.mode, "fast");
   assert.equal(keepWakeTranscript("thank you ".repeat(40)), false);
 });
 
@@ -421,7 +425,7 @@ test("back-to-back clips are queued and the oldest is dropped when the queue is 
   const first = decideWake({ transcript: "hey flip" });
   const second = decideWake({ transcript: "hey flip hard look at monitor 3" });
   assert.equal(first.heard.mode, "fast");
-  assert.deepEqual(second.heard, { mode: "hard", question: "look at monitor 3" });
+  assert.deepEqual(second.heard, { mode: "fast", question: "look at monitor 3" });
 });
 
 test("wake listening is off while paused, busy, or disabled", () => {

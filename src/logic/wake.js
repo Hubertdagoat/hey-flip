@@ -4,8 +4,9 @@
  * The recorder already has a silence detector. A short clip is heard by
  * the Whisper model Flip has loaded. The phrase can sit anywhere in that
  * clip, because people keep talking through the gap that would have ended
- * it. This file only decides whether that text contained the wake phrase,
- * which mode was named, and whether the words after it are the question.
+ * it. This file only decides whether that text contained the wake phrase
+ * and whether the words after it are the question. A leftover "fast" or
+ * "hard" after the phrase is ignored, so an old habit still wakes Flip.
  * Nothing here talks to the network or keeps a transcript.
  */
 
@@ -97,20 +98,25 @@ function matchLead(word) {
   return { lead: fuzzy.word, distance: fuzzy.distance };
 }
 
-const HARD_MODE_WORDS = new Set(["hard", "hart", "heart"]);
+const LEGACY_MODE_WORDS = new Set(["fast", "hard", "hart", "heart"]);
 
-function takeMode(rest) {
-  const match = String(rest || "").match(/^([a-z]+)\b/);
-  if (!match) return { mode: "fast", question: String(rest || "").trim(), modeSet: false };
-  const word = match[1];
-  if (word === "fast" || HARD_MODE_WORDS.has(word)) {
-    return {
-      mode: word === "fast" ? "fast" : "hard",
-      question: rest.slice(match[0].length).trim(),
-      modeSet: true,
-    };
+/**
+ * Old "hey flip fast" / "hey flip hard" habits still wake. Drop that
+ * leftover mode word when it is the whole remainder, or when a real
+ * question follows. Keep it when it is part of the question, such as
+ * "hard drive".
+ */
+function stripLegacyMode(rest) {
+  const text = String(rest || "").trim();
+  if (!text) return "";
+  const match = text.match(/^([a-z]+)\b/);
+  if (!match || !LEGACY_MODE_WORDS.has(match[1])) return text;
+  const after = text.slice(match[0].length).trim();
+  if (!after) return "";
+  if (questionLike(after) || /^(on|please|can|could|would|will|look|check|tell|show|search)\b/.test(after)) {
+    return after;
   }
-  return { mode: "fast", question: String(rest || "").trim(), modeSet: false };
+  return text;
 }
 
 function contentWords(question) {
@@ -133,12 +139,12 @@ const MODE_TAILS = [
   ["fast", "fast"],
 ];
 
-/** "fliphard" / "fliphart" / "flipfast": the mode word glued to the name. */
+/** "fliphard" / "fliphart" / "flipfast": an old mode word glued to the name. */
 function splitNameAndMode(word) {
-  for (const [tail, mode] of MODE_TAILS) {
+  for (const [tail] of MODE_TAILS) {
     if (!word.endsWith(tail) || word.length <= tail.length) continue;
     const name = word.slice(0, word.length - tail.length);
-    if (matchName(name)) return { name, mode };
+    if (matchName(name)) return { name };
   }
   return null;
 }
@@ -150,7 +156,7 @@ function splitJoined(word) {
     const rest = word.slice(lead.length);
     if (matchName(rest)) return { lead, name: rest, distance: 0 };
     const glued = splitNameAndMode(rest);
-    if (glued) return { lead, name: glued.name, mode: glued.mode, distance: 0 };
+    if (glued) return { lead, name: glued.name, distance: 0 };
   }
   return null;
 }
@@ -166,7 +172,7 @@ function atSentenceStart(tokens, index) {
  * "they flip" and "the flip" are Whisper misses, not ordinary verbs:
  * "the flip" only counts at the start or after a sentence, and neither
  * counts when real words follow, such as "they flip burgers".
- * @returns {{ mode: "fast" | "hard", question: string } | null}
+ * @returns {{ mode: "fast", question: string } | null}
  */
 export function parseWake(text) {
   const normalized = normalize(text);
@@ -183,7 +189,6 @@ export function parseWake(text) {
         next: index + 1,
         lead: joined.lead,
         distance: joined.distance,
-        mode: joined.mode || "",
       });
       continue;
     }
@@ -198,7 +203,6 @@ export function parseWake(text) {
         next: index + 2,
         lead: lead.lead,
         distance: lead.distance,
-        mode: glued.mode,
       });
       continue;
     }
@@ -215,37 +219,30 @@ export function parseWake(text) {
   for (let hit = hits.length - 1; hit >= 0; hit -= 1) {
     const found = hits[hit];
     let rest = tokens.slice(found.next).map((token) => token.word).filter((word) => word !== ".").join(" ");
-    let mode = found.mode || "";
-    if (!mode) {
-      const picked = takeMode(rest);
-      mode = picked.mode;
-      rest = picked.question;
-    }
+    rest = stripLegacyMode(rest);
     if (/^(um|uh|hmm|ok|okay)$/.test(rest)) rest = "";
     if (RESTRICTED_LEADS.has(found.lead) && rest && !questionLike(rest)) continue;
     if (found.lead === "the" && !atSentenceStart(tokens, found.index)) continue;
     if (found.distance > 1) continue;
-    return { mode, question: rest };
+    return { mode: "fast", question: rest };
   }
   return null;
 }
 
 /**
- * The openWakeWord follow clip starts after the wake phrase, so the mode
- * word can be the first word. "Hard. Can you tell me?" is Hard, and the
- * question is what follows. A clip with no mode word stays Fast.
+ * The openWakeWord follow clip starts after the wake phrase. A leftover
+ * "hard" or "fast" at the start is dropped, and the question is what follows.
  */
 export function leadingWakeMode(text) {
   const normalized = normalize(text);
   const rest = normalized.split(" ").filter((word) => word && word !== ".").join(" ");
-  const picked = takeMode(rest);
-  return { mode: picked.mode, question: picked.question, modeSet: picked.modeSet };
+  return { mode: "fast", question: stripLegacyMode(rest), modeSet: false };
 }
 
 /**
  * Drop a wake phrase from the start of a question clip. The openWakeWord
  * score lands after "hey flip", so the pre-roll transcript still begins
- * with that phrase. Mode words after it stay.
+ * with that phrase. A leftover fast/hard mode word is dropped too.
  */
 export function stripLeadingWake(text) {
   const normalized = normalize(text);
@@ -253,32 +250,31 @@ export function stripLeadingWake(text) {
   if (!tokens.length) return "";
   const joined = splitJoined(tokens[0]);
   if (joined && (tokens.length === 1 || !matchName(tokens[1]))) {
-    return tokens.slice(1).join(" ");
+    return stripLegacyMode(tokens.slice(1).join(" "));
   }
   if (tokens.length < 2) return tokens.join(" ");
   const lead = matchLead(tokens[0]);
   if (!lead || !matchName(tokens[1]) || lead.distance > 1) return tokens.join(" ");
   const rest = tokens.slice(2).join(" ");
-  if (RESTRICTED_LEADS.has(lead.lead) && !/^(fast|hard|hart|heart)\b/.test(rest)) {
+  if (RESTRICTED_LEADS.has(lead.lead) && rest && !questionLike(rest) && !LEGACY_MODE_WORDS.has(rest.split(" ")[0])) {
     return tokens.join(" ");
   }
-  return rest;
+  return stripLegacyMode(rest);
 }
 
 /**
  * Empty, filler, or a single content word is not a question. Keep the mic
  * open until `waitMs` has passed since the trigger, then go idle quietly.
- * A leading wake phrase is removed before the mode word is read.
+ * A leading wake phrase and a leftover fast/hard word are removed first.
  */
 export function wakeQuestionDecision(text, { elapsedMs = 0, waitMs = WAKE_QUESTION_WAIT_MS } = {}) {
   const stripped = stripLeadingWake(text);
   const phrase = parseWake(stripped);
   const led = leadingWakeMode(stripped);
   const heard = phrase || { mode: led.mode, question: led.question };
-  const gluedFast = /\bflipfast\b/.test(normalize(text));
-  const modeSet = Boolean(led.modeSet || phrase?.mode === "hard" || heard.mode === "hard" || gluedFast);
-  const mode = (led.modeSet || !phrase) ? led.mode : heard.mode;
-  const question = (led.modeSet || !phrase) ? led.question : heard.question;
+  const question = phrase ? heard.question : led.question;
+  const mode = "fast";
+  const modeSet = false;
   if (contentWords(question).length >= WAKE_MIN_REAL_WORDS) {
     return { action: "ask", mode, question, modeSet };
   }
@@ -432,7 +428,7 @@ export function owwFireAction({ listening = false, speaking = false, phase = "id
   return "wake";
 }
 
-/** Prefer a wake phrase in the clip. Otherwise take a leading mode word. */
+/** Prefer a wake phrase in the clip. Otherwise drop a leftover mode word. */
 export function owwUtterance(text) {
   const phrase = parseWake(text);
   if (phrase) return phrase;

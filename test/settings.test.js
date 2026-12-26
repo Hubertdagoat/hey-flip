@@ -118,6 +118,41 @@ test("recorder.skipMonitors stays at the default when the key is missing", () =>
   assert.deepEqual(kept.settings.recorder.skipMonitors, [2, 3]);
 });
 
+test("legacy hard and fast wake-word fields are ignored on load", () => {
+  const { settings, warnings } = mergeSettings({
+    wakeListen: true,
+    wakeFast: "hey flip fast",
+    wakeHard: "hey flip hard",
+    wakePhraseFast: "hey flip fast",
+    wakePhraseHard: "hey flip hard",
+    heyFlipFast: true,
+    heyFlipHard: true,
+    wakePhrases: ["hey flip fast", "hey flip hard"],
+    fastWake: "hey flip fast",
+    hardWake: "hey flip hard",
+    wakeWordFast: "hey flip fast",
+    wakeWordHard: "hey flip hard",
+    wakeWords: ["hey flip fast", "hey flip hard"],
+    wake: {
+      engine: "both",
+      phrases: ["hey flip fast", "hey flip hard"],
+      fast: "hey flip fast",
+      hard: "hey flip hard",
+    },
+  });
+  assert.equal(settings.wakeListen, true);
+  assert.equal(settings.wake.engine, "both");
+  assert.equal(settings.wakeFast, undefined);
+  assert.equal(settings.wakeHard, undefined);
+  assert.equal(settings.wakePhrases, undefined);
+  assert.equal(settings.heyFlipFast, undefined);
+  assert.equal(settings.heyFlipHard, undefined);
+  assert.equal(settings.wake.phrases, undefined);
+  assert.equal(settings.wake.fast, undefined);
+  assert.equal(settings.wake.hard, undefined);
+  assert.deepEqual(warnings, []);
+});
+
 test("the committed settings.json loads without warnings", () => {
   const raw = JSON.parse(readFileSync(new URL("../settings.json", import.meta.url), "utf8"));
   const { settings, warnings } = mergeSettings(raw);

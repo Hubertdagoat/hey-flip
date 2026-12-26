@@ -209,6 +209,21 @@ export const DEFAULT_SETTINGS = {
 };
 
 const KNOWN_KEYS = new Set(Object.keys(DEFAULT_SETTINGS));
+/** Old wake-word fields from "hey flip fast" / "hey flip hard". Ignored on load. */
+const LEGACY_WAKE_KEYS = new Set([
+  "wakeFast",
+  "wakeHard",
+  "wakePhraseFast",
+  "wakePhraseHard",
+  "heyFlipFast",
+  "heyFlipHard",
+  "wakePhrases",
+  "fastWake",
+  "hardWake",
+  "wakeWordFast",
+  "wakeWordHard",
+  "wakeWords",
+]);
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -632,6 +647,7 @@ export function mergeSettings(user) {
 
   for (const [key, value] of Object.entries(source)) {
     if (key === "games" || key === "historyTurns" || key === "xSearch") continue;
+    if (LEGACY_WAKE_KEYS.has(key)) continue;
     if (!KNOWN_KEYS.has(key)) settings[key] = value;
   }
 
