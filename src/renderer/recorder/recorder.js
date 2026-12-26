@@ -247,7 +247,7 @@ function onCommand(command) {
         minSpeechMs: 200,
       }),
     };
-    // Pre-roll is kept in the recording so "hey flip hard" is still heard.
+    // Pre-roll is kept in the recording so "hey flip" is still heard.
     // It is not fed to the question VAD, so that earlier speech cannot
     // count as the end of the question.
     for (const chunk of seeded) {

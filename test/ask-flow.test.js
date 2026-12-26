@@ -12,7 +12,7 @@ function monitors() {
 }
 
 function harness(overrides = {}) {
-  const { tier, ...flowOverrides } = overrides;
+  const { tier, autoRoute, ...flowOverrides } = overrides;
   const states = [];
   const spoken = [];
   const captured = [];
@@ -37,10 +37,11 @@ function harness(overrides = {}) {
       async stop() {},
     },
     loadContext: () => ({
-      settings,
+      settings: autoRoute ? { ...settings, autoRoute: true } : settings,
       numbered: monitors(),
       cursor: { x: 2000, y: 20 },
       ...(tier ? { tier } : {}),
+      ...(autoRoute ? { autoRoute: true } : {}),
     }),
     onState: (payload) => states.push(payload),
     hideCharacter: async (work) => {
@@ -53,6 +54,39 @@ function harness(overrides = {}) {
 }
 
 const pcm = new Int16Array(8000).fill(1000);
+
+test("a wake ask auto-routes a screen question to fast and a web question to hard", async () => {
+  const seen = [];
+  const logs = [];
+  const screen = harness({
+    autoRoute: true,
+    log: (line) => logs.push(line),
+    transcribe: async () => "what does this error say",
+    answer: async (input) => {
+      seen.push({ tier: input.settings.tier, webSearch: input.webSearch });
+      return { text: "It says access denied." };
+    },
+  });
+  await screen.flow.submit({ pcm, sampleRate: 16000, peakRms: 0.2 });
+  assert.equal(seen[0].tier, "fast");
+  assert.ok(logs.includes("Ask: auto-route fast (screen)."));
+
+  const webSeen = [];
+  const webLogs = [];
+  const web = harness({
+    autoRoute: true,
+    log: (line) => webLogs.push(line),
+    transcribe: async () => "what's the weather today",
+    answer: async (input) => {
+      webSeen.push({ tier: input.settings.tier, webSearch: input.webSearch });
+      return { text: "It's sunny." };
+    },
+  });
+  await web.flow.submit({ pcm, sampleRate: 16000, peakRms: 0.2 });
+  assert.equal(webSeen[0].tier, "hard");
+  assert.equal(webSeen[0].webSearch, true);
+  assert.ok(webLogs.includes("Ask: auto-route hard (fresh)."));
+});
 
 test("a show question goes straight to hard, and needs-web escalates", async () => {
   const seen = [];

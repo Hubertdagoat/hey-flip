@@ -112,6 +112,7 @@ const MAX_PCM_SAMPLES = 16000 * 120;
 export async function startSession({ isQuitting, onQuit }) {
   let manualPause = false;
   let askModel = null;
+  let askAutoRoute = false;
   let costTimer = null;
   let listening = false;
   let phase = "idle";
@@ -384,17 +385,30 @@ export async function startSession({ isQuitting, onQuit }) {
     },
     loadContext: () => {
       const settings = getSettings();
+      const numbered = visibleMonitors(sortDisplays(screen.getAllDisplays()), settings.hiddenMonitorIds);
+      const cursor = screen.getCursorScreenPoint();
+      const nearestNumber = numberForDisplay(
+        numbered,
+        screen.getDisplayNearestPoint(cursor),
+      );
+      if (askAutoRoute) {
+        return {
+          settings: { ...settings, autoRoute: true },
+          autoRoute: true,
+          tier: "fast",
+          numbered,
+          cursor,
+          nearestNumber,
+        };
+      }
       const model = askModel || resolveAskModel(settings, "fast");
       const tier = model === settings.models.fast ? "fast" : "hard";
       return {
         settings: { ...settings, model, tier },
         tier,
-        numbered: visibleMonitors(sortDisplays(screen.getAllDisplays()), settings.hiddenMonitorIds),
-        cursor: screen.getCursorScreenPoint(),
-        nearestNumber: numberForDisplay(
-          visibleMonitors(sortDisplays(screen.getAllDisplays()), settings.hiddenMonitorIds),
-          screen.getDisplayNearestPoint(screen.getCursorScreenPoint()),
-        ),
+        numbered,
+        cursor,
+        nearestNumber,
       };
     },
     onState: (payload) => {
@@ -1205,17 +1219,14 @@ export async function startSession({ isQuitting, onQuit }) {
       elapsedMs: Date.now() - wakeTriggeredAt,
       waitMs: WAKE_QUESTION_WAIT_MS,
     });
-    if (decision.modeSet) wakeMode = decision.mode;
     if (decision.action === "ask") {
-      const mode = wakeMode === "hard" ? "hard" : decision.mode;
-      wakeMode = mode;
-      askModel = resolveAskModel(getSettings(), mode);
+      wakeMode = "fast";
+      askAutoRoute = true;
+      askModel = null;
       wakeListenOpen = false;
-      const spoken = decision.mode === "hard" && decision.modeSet;
-      log("info", spoken ? "Ask: mode hard (spoken)" : "Ask: mode fast (default)");
+      log("info", "Ask: auto-route after Hey Flip.");
       return { action: "ask", question: decision.question };
     }
-    if (decision.action === "keep" && decision.mode === "hard") wakeMode = "hard";
     return decision;
   }
 
@@ -1247,6 +1258,7 @@ export async function startSession({ isQuitting, onQuit }) {
       preRoll: source === "oww" ? options.preRoll !== false : Boolean(options.preRoll),
       keepClip: Boolean(options.keepClip),
       barge: Boolean(options.barge),
+      autoRoute: source !== "follow-up",
     });
     if (!opened) {
       wakeListenOpen = false;
@@ -1370,8 +1382,9 @@ export async function startSession({ isQuitting, onQuit }) {
   }
 
   function acceptWake(mode, question) {
-    log("info", `Wake: heard Hey Flip ${mode}`);
-    wakeMode = mode === "hard" ? "hard" : "fast";
+    log("info", "Wake: heard Hey Flip");
+    wakeMode = "fast";
+    askAutoRoute = true;
     if (!question) {
       if (wakeClipUi || listening) {
         const opened = beginListening(wakeMode, false, true, { force: true, preRoll: false });
@@ -1392,7 +1405,7 @@ export async function startSession({ isQuitting, onQuit }) {
       wakeClipUi = false;
       return;
     }
-    askModel = resolveAskModel(getSettings(), wakeMode === "hard" ? "hard" : mode);
+    askModel = null;
     wakeListenOpen = false;
     placeholderUi = false;
     listening = false;
@@ -1429,10 +1442,14 @@ export async function startSession({ isQuitting, onQuit }) {
     listening = true;
     phase = "listening";
     const tier = choice === "hard" ? "hard" : "fast";
-    if (!fromWake) {
+    const autoRoute = fromWake && options.autoRoute !== false;
+    if (!autoRoute) {
+      askAutoRoute = false;
       askModel = resolveAskModel(getSettings(), tier);
       log("info", `Ask: ${tier} model ${askModel}.`);
     } else {
+      askAutoRoute = true;
+      askModel = null;
       log("info", "Ask: listening for the question.");
     }
     const settings = getSettings();
@@ -1488,7 +1505,7 @@ export async function startSession({ isQuitting, onQuit }) {
   function logWakeDecision(decision) {
     if (getSettings().wake?.logTranscripts === false) return;
     log("debug", `Wake: transcript: ${clipTranscript(decision.text) || "(empty)"}`);
-    if (decision.heard) log("debug", `Wake: decision wake ${decision.heard.mode}.`);
+    if (decision.heard) log("debug", "Wake: decision wake.");
     else log("debug", `Wake: decision no wake (${decision.reason}).`);
   }
 

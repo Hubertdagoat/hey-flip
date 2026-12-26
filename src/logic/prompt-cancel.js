@@ -1,9 +1,9 @@
 /**
  * Decide whether the user took back the question.
  *
- * Used after transcription on every capture path. Wake words and a leading
- * fast or hard are stripped first, so "hey flip hard never mind" cancels
- * the same way as a plain "never mind".
+ * Used after transcription on every capture path. Wake words and a leftover
+ * fast or hard are stripped first, so "hey flip never mind" and an old
+ * "hey flip hard never mind" cancel the same way as a plain "never mind".
  */
 
 function cleanedPrompt(text) {

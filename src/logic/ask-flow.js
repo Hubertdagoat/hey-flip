@@ -10,7 +10,8 @@
  *   2. Transcribe.
  *   3. Pick one monitor from the words, or the screen under the mouse.
  *   4. Screenshot that monitor. Flip stays on screen.
- *   5. Ask Claude. Fast attaches web search when the question needs it.
+ *   5. Ask Claude. A wake ask routes Fast or Hard from the question.
+ *      Fast attaches web search when the question needs it.
  *      Hard always attaches web search, including after Fast escalates.
  *   6. Show the answer and speak it. A follow-up keeps the chain.
  *      A normal click starts a fresh conversation.
@@ -20,6 +21,7 @@ import { parseMonitorReferences, fallbackNote } from "./monitor-parse.js";
 import { questionCaptureTargets, resolveTargets } from "./monitors.js";
 import { captureTargetsRespectingHidden } from "./monitor-choices.js";
 import { HARD_SEARCH_RULES, needsWebSearch } from "./web-search.js";
+import { routeQuestion } from "./ask-route.js";
 import { audioBelowSpeech, isNonSpeechTranscript, isSilenceHallucination, normalizeTranscript, transcriptProblems } from "./transcript.js";
 import { isPromptCanceled } from "./prompt-cancel.js";
 import { capSpokenAnswer, prepareSpeechText, splitSentences } from "./speech-text.js";
@@ -199,7 +201,10 @@ export function createAskFlow({
       if (mine !== generation) return { action: "idle" };
 
       let { settings, numbered, cursor, nearestNumber } = context;
-      let tier = context.tier || (settings.model && settings.models?.fast === settings.model ? "fast" : "hard");
+      let autoRoute = Boolean(context.autoRoute || settings.autoRoute);
+      let tier = autoRoute
+        ? "fast"
+        : (context.tier || (settings.model && settings.models?.fast === settings.model ? "fast" : "hard"));
       const provided = String(utterance?.transcript || "").trim();
       const pcm = utterance?.pcm;
       const sampleRate = Number(utterance?.sampleRate) || 0;
@@ -224,7 +229,7 @@ export function createAskFlow({
           closeQuietly(mine);
           return { action: "idle" };
         }
-        if (!reviewing) publish(mine, { state: "thinking", text: thinkingLabel(tier) });
+        if (!reviewing) publish(mine, { state: "thinking", text: autoRoute ? "Thinking…" : thinkingLabel(tier) });
         log("Ask: transcribing.");
         try {
           // The screenshot's getSources call blocks this process. Whisper has
@@ -253,7 +258,7 @@ export function createAskFlow({
         }
         if (mine !== generation) return { action: "idle" };
       } else if (!reviewing) {
-        publish(mine, { state: "thinking", text: thinkingLabel(tier) });
+        publish(mine, { state: "thinking", text: autoRoute ? "Thinking…" : thinkingLabel(tier) });
       }
 
       transcript = normalizeTranscript(transcript);
@@ -298,7 +303,10 @@ export function createAskFlow({
         numbered = context.numbered;
         cursor = context.cursor;
         nearestNumber = context.nearestNumber;
-        tier = context.tier || (settings.model && settings.models?.fast === settings.model ? "fast" : "hard");
+        autoRoute = Boolean(context.autoRoute || settings.autoRoute);
+        tier = autoRoute
+          ? "fast"
+          : (context.tier || (settings.model && settings.models?.fast === settings.model ? "fast" : "hard"));
       }
       const problem = transcriptProblems(transcript);
       if (problem.junk) {
@@ -307,7 +315,7 @@ export function createAskFlow({
         return { action: "idle" };
       }
 
-      publish(mine, { state: "thinking", text: thinkingLabel(tier) });
+      publish(mine, { state: "thinking", text: autoRoute ? "Thinking…" : thinkingLabel(tier) });
       onAnswerStart?.();
       try {
       const continuing = continuingAsk && Boolean(chain?.first);
@@ -380,10 +388,15 @@ export function createAskFlow({
       }
 
       const search = needsWebSearch(transcript, { prior: history });
-      if (tier === "fast" && HARD_SEARCH_RULES.has(search.rule)) {
+      if (autoRoute) {
+        const routed = routeQuestion(transcript, { prior: history });
+        tier = routed.tier;
+        log(`Ask: auto-route ${tier} (${routed.reason}).`);
+      } else if (tier === "fast" && HARD_SEARCH_RULES.has(search.rule)) {
         tier = "hard";
         log("Ask: mode hard (question needs web).");
       }
+      publish(mine, { state: "thinking", text: thinkingLabel(tier) });
       let escalated = false;
       let retriedWithoutSearch = false;
 

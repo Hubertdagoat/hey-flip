@@ -11,7 +11,7 @@ Most voice assistants stop at "what's the weather" and "set a timer." **Hey Flip
 - 🕷️ **Screen-aware.** Flip screenshots the monitor you name (or the one your mouse is on) and answers about what's there: an error message, a chart, a tweet, a settings page.
 - 🔎 **Real research, live sources.** When a question needs current information, Flip searches the web, and with a Grok / xAI key it can search live posts on X too. It names its source in a few spoken words.
 - 🎙️ **Fully hands-free.** Wake it with **"Hey Flip"**, talk, and it answers out loud. Say **"Stop"** or **"Done"** to cut the voice off.
-- ⚡ **Fast or Hard, your call.** **Hey Flip fast** for quick general answers, **Hey Flip hard** to search the web up front for deeper, up-to-date answers.
+- ⚡ **One wake phrase.** Say **Hey Flip** and ask. Flip picks a quick answer or a deeper search on its own.
 - 🔊 **Natural voices.** Grok / xAI voice when available, optional ElevenLabs voices, and a free local Kokoro voice that runs on your PC.
 - 🖥️ **Multi-monitor ready.** Target any screen by name, or block monitors Flip shouldn't see.
 
@@ -82,9 +82,7 @@ These match **View Voice Commands** in Flip's startup window.
 
 | Say… | What it does |
 | --- | --- |
-| **Hey Flip** | Wake Flip and ask a question. |
-| **Hey Flip fast** | Quick answers for general questions that don't need the web. |
-| **Hey Flip hard** | Search the web up front for deeper, up-to-date answers. |
+| **Hey Flip** | Wake Flip and ask a question. Flip picks a quick answer or a deeper search on its own. |
 | **Never mind** | Cancel the question before it is sent. |
 | **Stop** or **Done** | Stop the voice that is speaking. |
 

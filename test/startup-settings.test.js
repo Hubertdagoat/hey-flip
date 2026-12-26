@@ -259,8 +259,9 @@ test("the startup panel marks ElevenLabs optional and shows a Monitors row", () 
 test("the voice commands view explains how Flip picks a monitor", () => {
   const html = readFileSync(new URL("../src/renderer/startup/index.html", import.meta.url), "utf8");
   const view = html.slice(html.indexOf('id="commands"'), html.indexOf("</ul>", html.indexOf('id="commands"')));
-  assert.match(view, /<strong>Hey Flip fast<\/strong><span>Quick answers for general questions that don't need the web\.<\/span>/);
-  assert.match(view, /<strong>Hey Flip hard<\/strong><span>Search the web up front for deeper, up-to-date answers\.<\/span>/);
+  assert.match(view, /<strong>Hey Flip<\/strong><span>Wake Flip and ask a question\. Flip picks a quick answer or a deeper search on its own\.<\/span>/);
+  assert.equal(view.includes("Hey Flip fast"), false);
+  assert.equal(view.includes("Hey Flip hard"), false);
   assert.equal(view.includes("local"), false);
   assert.match(view, /<strong>Monitor Targeting<\/strong>/);
   assert.match(view, /Keep your mouse on the monitor you're asking about, or name the monitor in your question \(for example, "on monitor 1" or "on monitor 2"\)\./);
