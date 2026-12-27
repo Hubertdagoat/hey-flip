@@ -2,7 +2,14 @@
 
 import { layoutMonitors, numberDisplays, toggleMonitorVisibility } from "../../logic/monitor-choices.js";
 import { keyFieldView } from "../../logic/startup-window.js";
-import { nextQaProvider, qaProviderLabel, resolveQaProvider } from "../../logic/qa-provider.js";
+import {
+  DEFAULT_CLAUDE_MODEL,
+  DEFAULT_GROK_MODEL,
+  resolveClaudeModel,
+  resolveGrokModel,
+  resolveQaProvider,
+  toggleQaProvider,
+} from "../../logic/qa-provider.js";
 import {
   deviceCountLabel,
   deviceRowModel,
@@ -17,13 +24,20 @@ const commands = document.getElementById("commands");
 const monitorsView = document.getElementById("monitors");
 const login = document.getElementById("login");
 const speedButton = document.getElementById("speed");
-const providerButton = document.getElementById("qa-provider");
+const claudeSwitch = document.getElementById("api-claude");
+const grokSwitch = document.getElementById("api-grok");
+const claudeModelWrap = document.getElementById("claude-model-wrap");
+const grokModelWrap = document.getElementById("grok-model-wrap");
+const claudeModelSelect = document.getElementById("claude-model");
+const grokModelSelect = document.getElementById("grok-model");
 const note = document.getElementById("local-note");
 const saveButton = document.getElementById("save");
 const minimizeButton = document.getElementById("minimize");
 
 let speed = 1.2;
-let qaProvider = "grok";
+let qaProvider = "none";
+let claudeModel = DEFAULT_CLAUDE_MODEL;
+let grokModel = DEFAULT_GROK_MODEL;
 
 function formatSpeed(value) {
   return `${Number(value).toFixed(1)}×`;
@@ -44,6 +58,8 @@ function payload() {
     startWithWindows: login.getAttribute("aria-checked") === "true",
     voiceSpeed: speed,
     qaProvider,
+    claudeModel,
+    grokModel,
     audioInput: choiceForSave(inputChoice, inputSaved),
     audioOutput: choiceForSave(outputChoice, outputSaved),
   };
@@ -61,7 +77,9 @@ function applyState(state) {
   speed = SPEEDS.find((item) => Math.abs(item - Number(state.voiceSpeed)) < 0.001) ?? 1.2;
   speedButton.textContent = formatSpeed(speed);
   qaProvider = resolveQaProvider(state);
-  providerButton.textContent = qaProviderLabel(qaProvider);
+  claudeModel = resolveClaudeModel(state);
+  grokModel = resolveGrokModel(state);
+  renderApiSelection();
   const fields = keyFieldView(state);
   for (const input of document.querySelectorAll("input[data-key]")) {
     const view = fields[input.dataset.key];
@@ -93,9 +111,31 @@ speedButton.addEventListener("click", () => {
   speedButton.textContent = formatSpeed(speed);
 });
 
-providerButton.addEventListener("click", () => {
-  qaProvider = nextQaProvider(qaProvider);
-  providerButton.textContent = qaProviderLabel(qaProvider);
+function renderApiSelection() {
+  claudeSwitch.setAttribute("aria-checked", qaProvider === "claude" ? "true" : "false");
+  grokSwitch.setAttribute("aria-checked", qaProvider === "grok" ? "true" : "false");
+  claudeModelWrap.hidden = qaProvider !== "claude";
+  grokModelWrap.hidden = qaProvider !== "grok";
+  claudeModelSelect.value = claudeModel;
+  grokModelSelect.value = grokModel;
+}
+
+claudeSwitch.addEventListener("click", () => {
+  qaProvider = toggleQaProvider(qaProvider, "claude");
+  renderApiSelection();
+});
+
+grokSwitch.addEventListener("click", () => {
+  qaProvider = toggleQaProvider(qaProvider, "grok");
+  renderApiSelection();
+});
+
+claudeModelSelect.addEventListener("change", () => {
+  claudeModel = resolveClaudeModel({ claudeModel: claudeModelSelect.value });
+});
+
+grokModelSelect.addEventListener("change", () => {
+  grokModel = resolveGrokModel({ grok: { model: grokModelSelect.value } });
 });
 
 let monitorList = [];

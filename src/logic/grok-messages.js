@@ -24,7 +24,7 @@ import { xSearchFromDate } from "./x-search.js";
 export const GROK_RESPONSES_URL = "https://api.x.ai/v1/responses";
 export const GROK_DEFAULT_MODEL = "grok-4.3";
 export const GROK_FRIENDLY_ERROR = "Sorry, something went wrong getting that answer. Try again.";
-export const GROK_MISSING_KEY = "No Grok API key yet. Open Settings, paste your xAI key after XAI_API_KEY, save, or switch Answer with to Claude.";
+export const GROK_MISSING_KEY = "No Grok API key yet. Open Settings, paste your xAI key, save, or turn on Claude under API Selection.";
 
 export const GROK_X_SEARCH_LINE = `You also have x_search for live posts on X (Twitter). Use x_search for what people are saying or posting on X or Twitter right now: reactions, sentiment, and breaking chatter. Use web_search for background, facts, news articles, and everything else. If the user explicitly says to search Twitter or X, or to check X, use x_search. When they point at a tweet or post on their screen, answer from the screenshot first, and call x_search only if they want what people are saying or whether it is real. Accuracy is the top priority: choosing the right search matters more than avoiding an extra X search. Do not search when it is not needed. For breaking news, if several major accounts or outlets report the same thing and attribute it to a major outlet (NYT, Reuters, etc.), treat it as confirmed and say who reported it, e.g. 'The NYT broke it; The Spectator Index and Insiderwave posted it.' Don't say you're unsure when multiple big sources agree. If x_search is available, never say you can't look it up or that you're handing this off; call the right search. ${NOTABLE_HANDLE_LINE} ${PARENT_POST_LINE.replaceAll("search_x", "x_search")}`;
 
@@ -35,8 +35,10 @@ export function grokKey(env = process.env) {
 }
 
 export function grokModelFor(settings) {
+  const chosen = String(settings?.grok?.model || "").trim();
+  if (chosen) return chosen;
   const tier = settings?.tier === "fast" ? "fast" : "hard";
-  const named = String(settings?.grok?.[tier] || settings?.grok?.model || "").trim();
+  const named = String(settings?.grok?.[tier] || "").trim();
   return named || GROK_DEFAULT_MODEL;
 }
 
@@ -45,16 +47,19 @@ export function grokSupportsEffortNone(model) {
   return String(model || "").trim().toLowerCase() === GROK_DEFAULT_MODEL;
 }
 
+export function grokOmitsReasoning(model) {
+  return String(model || "").trim().toLowerCase() === "grok-4.20-0309-non-reasoning";
+}
+
+/**
+ * grok-4.3 uses none. grok-4.5/4.6/4.7 and the 4.20 reasoning model use low.
+ * The 4.20 non-reasoning model omits the field. Returning null means omit.
+ */
 export function grokReasoningEffort(settings) {
-  const tier = settings?.tier === "fast" ? "fast" : "hard";
   const model = grokModelFor(settings);
-  const chosen = String(settings?.grok?.effort?.[tier] || "").trim().toLowerCase();
-  const fallback = tier === "fast" ? "none" : "low";
-  const effort = chosen || fallback;
-  if (effort === "none" && grokSupportsEffortNone(model)) return "none";
-  if (effort === "none") return "low";
-  if (["low", "medium", "high", "xhigh"].includes(effort)) return effort;
-  return grokSupportsEffortNone(model) && tier === "fast" ? "none" : "low";
+  if (grokOmitsReasoning(model)) return null;
+  if (grokSupportsEffortNone(model)) return "none";
+  return "low";
 }
 
 export function grokSystemPrompt(tier, { webSearch = false, xSearch = false } = {}) {
@@ -135,11 +140,11 @@ export function buildGrokRequestBody(input) {
   const tools = [];
   if (input.webSearch) tools.push({ type: "web_search" });
   if (input.xSearch) tools.push({ type: "x_search", from_date: xSearchFromDate(input.now) });
+  const effort = grokReasoningEffort(settings);
   const body = {
     model: grokModelFor(settings),
     stream: true,
     store: false,
-    reasoning: { effort: grokReasoningEffort(settings) },
     max_output_tokens: grokMaxTokens(settings, { webSearch: Boolean(input.webSearch) }),
     instructions: grokSystemPrompt(tier, {
       webSearch: Boolean(input.webSearch),
@@ -150,6 +155,7 @@ export function buildGrokRequestBody(input) {
       { role: "user", content: current },
     ],
   };
+  if (effort) body.reasoning = { effort };
   if (tools.length) body.tools = tools;
   return body;
 }

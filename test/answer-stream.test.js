@@ -359,7 +359,7 @@ test("sse frames become events and a pause does not speak", () => {
 
 test("whisper is dispatched before the screenshot starts", async () => {
   const order = [];
-  const settings = mergeSettings({}).settings;
+  const settings = mergeSettings({ qaProvider: "claude" }).settings;
   const flow = createAskFlow({
     prepareCapture: () => {
       order.push("warm");
@@ -391,7 +391,7 @@ test("whisper is dispatched before the screenshot starts", async () => {
 });
 
 test("a reset drops the queued preamble and the verdict is not spoken twice", async () => {
-  const settings = mergeSettings({}).settings;
+  const settings = mergeSettings({ qaProvider: "claude" }).settings;
   const heard = [];
   const logs = [];
   const flow = createAskFlow({
@@ -435,7 +435,7 @@ test("a reset drops the queued preamble and the verdict is not spoken twice", as
 });
 
 test("the first spoken sentence starts before Claude's promise resolves", async () => {
-  const settings = mergeSettings({}).settings;
+  const settings = mergeSettings({ qaProvider: "claude" }).settings;
   const states = [];
   const started = [];
   let release;

@@ -154,7 +154,7 @@ test("startup controls move Flip and leave the control panel open", () => {
   assert.equal(startupControlPlan("titlebar"), null);
   const options = startupWindowOptions();
   assert.equal(options.width, 1160);
-  assert.equal(options.height, 680);
+  assert.equal(options.height, 820);
   assert.equal(options.autoHideMenuBar, true);
   assert.equal(options.title, "Flip");
   assert.equal(options.backgroundColor, "#14151c");
@@ -185,7 +185,8 @@ test("the Discord Webhook pill uses the same optional tag as ElevenLabs", () => 
   assert.equal(eleven.includes(tag), true);
   assert.equal(discord.includes(tag), true);
   assert.equal(grok.includes(tag), true);
-  assert.match(grok, /class="grok-hint">Needed for Grok answers, X search, and Flip's best voice\. Claude answers need the Claude key\./);
+  assert.match(grok, /Grok \/ xAI \(voice & Grok chat\)/);
+  assert.match(grok, /class="grok-hint">Used for Flip's voice and Grok chat\. Still needed for voice when Claude is answering\./);
   assert.match(css, /\.grok-hint \{[\s\S]*#ff9a52/);
   assert.match(css, /\.eleven-pill \{ position: relative; \}/);
   assert.match(css, /\.discord-pill \{[\s\S]*position: relative;/);
@@ -233,14 +234,13 @@ test("startup preferences drop Log Level and the two pills fill the stack", () =
   assert.equal(prefs.includes('id="level"'), false);
   assert.match(prefs, /Start with Windows/);
   assert.match(prefs, /Voice Speed/);
-  assert.match(prefs, /Answer with/);
-  assert.match(prefs, /id="qa-provider"/);
+  assert.equal(prefs.includes("Answer with"), false);
   assert.match(page, /qaProvider/);
   assert.equal(page.includes('getElementById("level")'), false);
   assert.equal(page.includes("logLevel"), false);
   assert.match(css, /\.pref-pills,\s*\.control-pills \{[\s\S]*height: 176px;/);
-  assert.match(css, /\.pref-pills \{ gap: 10px; \}/);
-  assert.match(css, /\.pref-pills \.pill \{[\s\S]*flex: 1;[\s\S]*height: 52px;/);
+  assert.match(css, /\.pref-pills \{ gap: 12px; \}/);
+  assert.match(css, /\.pref-pills \.pill \{[\s\S]*flex: 1;[\s\S]*height: 82px;/);
   assert.match(css, /\.control-pills \.action \{ height: 52px; \}/);
 });
 

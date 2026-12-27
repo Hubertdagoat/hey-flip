@@ -15,13 +15,34 @@
     </p>
 
     <label>
-      Answer with
+      API Selection
       <select name="qaProvider">
-        <option value="grok">Grok (xAI)</option>
-        <option value="claude">Claude (Anthropic)</option>
+        <option value="none">Off</option>
+        <option value="claude">Claude</option>
+        <option value="grok">Grok API</option>
       </select>
     </label>
-    <p class="hint">Grok is the default and uses the xAI key. Claude uses the Anthropic key. Save, then ask a new question.</p>
+    <p class="hint">Both start off. Only one can be on. Save, then ask a new question.</p>
+
+    <label>
+      Claude model
+      <select name="claudeModel">
+        <option value="claude-sonnet-5-5">claude-sonnet-5-5</option>
+        <option value="claude-haiku-5-5">claude-haiku-5-5</option>
+      </select>
+    </label>
+
+    <label>
+      Grok model
+      <select name="grokModel">
+        <option value="grok-4.3">grok-4.3</option>
+        <option value="grok-4.20-0309-non-reasoning">grok-4.20-0309-non-reasoning</option>
+        <option value="grok-4.20-0309-reasoning">grok-4.20-0309-reasoning</option>
+        <option value="grok-4.5">grok-4.5</option>
+        <option value="grok-4.6">grok-4.6</option>
+        <option value="grok-4.7">grok-4.7</option>
+      </select>
+    </label>
 
     <label>
       Fast model

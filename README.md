@@ -6,7 +6,7 @@
 
 **The automated, screen-aware Windows AI desktop sidekick built for real answers, not just timers and weather.**
 
-Most voice assistants stop at "what's the weather" and "set a timer." **Hey Flip goes further.** Say *"Hey Flip"* and ask about what's actually on your screen. Flip sees it, thinks it through with **Grok** by default (or Claude, if you switch), searches the **live web** and **X (Twitter)** when the question needs it, and speaks the answer back to you, hands-free. It's a small spider that sits on top of your desktop, listens for its name, and does the legwork for you.
+Most voice assistants stop at "what's the weather" and "set a timer." **Hey Flip goes further.** Say *"Hey Flip"* and ask about what's actually on your screen. Flip sees it, thinks it through with **Claude** or **Grok API** after you turn one on under **API Selection**, searches the **live web** and **X (Twitter)** when the question needs it, and speaks the answer back to you, hands-free. It's a small spider that sits on top of your desktop, listens for its name, and does the legwork for you.
 
 - 🕷️ **Screen-aware.** Flip screenshots the monitor you name (or the one your mouse is on) and answers about what's there: an error message, a chart, a tweet, a settings page.
 - 🔎 **Real research, live sources.** When a question needs current information, Flip searches the web, and with a Grok / xAI key it can search live posts on X too. It names its source in a few spoken words.
@@ -25,14 +25,14 @@ You add your keys in Flip's startup window (the orange paperclip button next to 
 
 | Key | Status | Where to get it | What it does |
 | --- | --- | --- | --- |
-| **Grok / xAI API key** (`XAI_API_KEY`) | **Required for Grok (the default)** | [console.x.ai](https://console.x.ai/) | Flip's default brain. Grok reads your question and screenshot, searches the web and X when needed, and writes the answer. The same key also unlocks **X search** on Claude and **Flip's best voice**. |
-| **Claude API key** (`ANTHROPIC_API_KEY`) | **Required for Claude** | [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys) | Used when you switch **Answer with** to Claude. Claude reads your question and screenshot, decides when to search, and writes the answer. |
+| **Grok / xAI API key** (`XAI_API_KEY`) | **Required for Grok API and Flip's voice** | [console.x.ai](https://console.x.ai/) | Used for **voice and Grok chat**. Turn on **Grok API** under API Selection to answer with Grok. The same key also unlocks **X search** on Claude and **Flip's best voice**. |
+| **Claude API key** (`ANTHROPIC_API_KEY`) | **Required for Claude** | [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys) | Used when you turn on **Claude** under API Selection. Claude reads your question and screenshot, decides when to search, and writes the answer. |
 | **ElevenLabs API key** (`ELEVENLABS_API_KEY`) | **Optional** | [elevenlabs.io/app/settings/api-keys](https://elevenlabs.io/app/settings/api-keys) | Optional ElevenLabs voices. |
 | **Discord Webhook** | **Optional** | Your Discord channel → Edit Channel → Integrations → Webhooks | Posts each finished question and answer to your Discord channel. |
 
-**Grok / xAI API key: Required for the default Grok answers.** This is an **xAI API key**. Flip uses `grok-4.3` with reasoning effort `none` so spoken answers come back quickly. Switch **Answer with** to Claude in Settings, the startup panel, or the tray if you want Anthropic instead. API usage is billed by xAI.
+**Grok / xAI API key: Required for voice, and for Grok answers.** This is an **xAI API key**. Both API Selection toggles start off. Turn on **Grok API** and pick a model (`grok-4.3` is the default and uses reasoning effort `none`). The xAI key is still needed for voice when Claude is answering. API usage is billed by xAI.
 
-**Claude API key: Required only when Answer with is Claude.** This is an **Anthropic Console API key** from the Anthropic Console, **not** a Claude.ai subscription login. API usage is billed by Anthropic.
+**Claude API key: Required only when Claude is on.** This is an **Anthropic Console API key** from the Anthropic Console, **not** a Claude.ai subscription login. API usage is billed by Anthropic.
 
 **ElevenLabs API key: Optional.** Adds ElevenLabs voices. Without a Grok key, ElevenLabs is used if it's set; otherwise Flip speaks with Kokoro.
 
@@ -47,7 +47,7 @@ You add your keys in Flip's startup window (the orange paperclip button next to 
 - Windows 10/11, 64-bit (x64)
 - [Node.js](https://nodejs.org/) 20 or newer
 - A microphone
-- A Grok / xAI API key (see [API Keys](#api-keys)), or a Claude API key if you switch Answer with to Claude
+- A Grok / xAI API key for voice (see [API Keys](#api-keys)), plus a Claude key if you turn Claude on
 
 ### Run from source
 

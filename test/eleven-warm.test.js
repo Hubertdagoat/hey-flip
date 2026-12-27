@@ -190,7 +190,7 @@ test("the speech POST waits for the warm GET and logs warm only while that socke
 });
 
 test("thinking starts the speech warm, and the first sentence stops it", async () => {
-  const settings = mergeSettings({}).settings;
+  const settings = mergeSettings({ qaProvider: "claude" }).settings;
   const marks = [];
   const flow = createAskFlow({
     onAnswerStart: () => marks.push("start"),

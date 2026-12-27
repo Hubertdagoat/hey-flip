@@ -22,7 +22,16 @@ export const QWEN_MODELS = ["0.6B", "1.7B"];
 export const QWEN_SPEAKERS = ["Aiden", "Ryan", "Serena"];
 export const VOICE_SPEEDS = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5];
 export const LOG_LEVELS = ["error", "warn", "info", "debug"];
-export const QA_PROVIDERS = ["grok", "claude"];
+export const QA_PROVIDERS = ["none", "grok", "claude"];
+export const CLAUDE_MODELS = ["claude-haiku-5-5", "claude-sonnet-5-5"];
+export const GROK_MODELS = [
+  "grok-4.3",
+  "grok-4.20-0309-non-reasoning",
+  "grok-4.20-0309-reasoning",
+  "grok-4.5",
+  "grok-4.6",
+  "grok-4.7",
+];
 export const GROK_EFFORTS = ["none", "low", "medium", "high", "xhigh"];
 
 /** Title-case speaker, or "" when the text is not one of the three. */
@@ -39,9 +48,11 @@ export const DEFAULT_SETTINGS = {
     "Monitor 1 is the primary screen. The others are numbered left to right, then top to bottom. Flip flashes the numbers when it starts.",
     "The API key does not go here. It goes in the .env file.",
   ],
-  // grok answers with xAI. claude keeps the Anthropic path.
-  qaProvider: "grok",
+  // none until the user turns Claude or Grok API on under API Selection.
+  qaProvider: "none",
+  claudeModel: "claude-sonnet-5-5",
   grok: {
+    model: "grok-4.3",
     fast: "grok-4.3",
     hard: "grok-4.3",
     // none is only valid on grok-4.3. Fast uses it so the voice starts sooner.
@@ -532,18 +543,36 @@ export function mergeSettings(user) {
     warnings.push(`models.thinking.hard "${thinkingSource.hard}" is not supported. Using ${hardThinking}.`);
   }
 
-  const qaProvider = pickEnum(
-    typeof source.qaProvider === "string" ? source.qaProvider.trim().toLowerCase() : "",
-    QA_PROVIDERS,
-    defaults.qaProvider,
+  const rawProvider = source.qaProvider == null ? "" : String(source.qaProvider).trim().toLowerCase();
+  const qaProvider = rawProvider === "" || rawProvider === "null"
+    ? defaults.qaProvider
+    : pickEnum(rawProvider, QA_PROVIDERS, defaults.qaProvider);
+  if ("qaProvider" in source && source.qaProvider != null && String(source.qaProvider).trim() !== "" && qaProvider !== rawProvider && rawProvider !== "null") {
+    warnings.push(`qaProvider "${source.qaProvider}" is not none, grok, or claude. Using ${qaProvider}.`);
+  }
+  const claudeModel = pickEnum(
+    typeof source.claudeModel === "string" ? source.claudeModel.trim() : "",
+    CLAUDE_MODELS,
+    defaults.claudeModel,
   );
-  if ("qaProvider" in source && source.qaProvider != null && source.qaProvider !== "" && qaProvider !== String(source.qaProvider).trim().toLowerCase()) {
-    warnings.push(`qaProvider "${source.qaProvider}" is not grok or claude. Using ${qaProvider}.`);
+  if ("claudeModel" in source && source.claudeModel != null && source.claudeModel !== "" && claudeModel !== String(source.claudeModel).trim()) {
+    warnings.push(`claudeModel "${source.claudeModel}" is not a Flip Claude model. Using ${claudeModel}.`);
   }
   const grokSource = source.grok && typeof source.grok === "object" ? source.grok : {};
   const grokEffortSource = grokSource.effort && typeof grokSource.effort === "object" ? grokSource.effort : {};
-  const grokFast = pickString(grokSource.fast, defaults.grok.fast);
-  const grokHard = pickString(grokSource.hard, defaults.grok.hard);
+  const grokModel = pickEnum(
+    typeof grokSource.model === "string" ? grokSource.model.trim() : (typeof source.grokModel === "string" ? source.grokModel.trim() : ""),
+    GROK_MODELS,
+    defaults.grok.model,
+  );
+  if (("model" in grokSource && grokSource.model) || source.grokModel) {
+    const rawGrok = String(grokSource.model || source.grokModel || "").trim();
+    if (rawGrok && grokModel !== rawGrok) {
+      warnings.push(`grok.model "${rawGrok}" is not a listed Grok model. Using ${grokModel}.`);
+    }
+  }
+  const grokFast = pickString(grokSource.fast, grokModel);
+  const grokHard = pickString(grokSource.hard, grokModel);
   const grokFastEffort = pickEnum(grokEffortSource.fast, GROK_EFFORTS, defaults.grok.effort.fast);
   const grokHardEffort = pickEnum(grokEffortSource.hard, GROK_EFFORTS, defaults.grok.effort.hard);
   if ("fast" in grokEffortSource && grokFastEffort !== grokEffortSource.fast) {
@@ -556,7 +585,9 @@ export function mergeSettings(user) {
   const settings = {
     notes: Array.isArray(source.notes) ? source.notes.map(String) : clone(defaults.notes),
     qaProvider,
+    claudeModel,
     grok: {
+      model: grokModel,
       fast: grokFast,
       hard: grokHard,
       effort: { fast: grokFastEffort, hard: grokHardEffort },
@@ -750,7 +781,15 @@ export function validateFormPatch(patch) {
   }
   const qaProvider = typeof patch.qaProvider === "string" ? patch.qaProvider.trim().toLowerCase() : "";
   if (qaProvider && !QA_PROVIDERS.includes(qaProvider)) {
-    errors.push('Answer provider must be "grok" or "claude".');
+    errors.push('API Selection must be "none", "grok", or "claude".');
+  }
+  const claudeModel = typeof patch.claudeModel === "string" ? patch.claudeModel.trim() : "";
+  if (claudeModel && !CLAUDE_MODELS.includes(claudeModel)) {
+    errors.push("Pick a Claude model Flip supports.");
+  }
+  const grokModel = typeof patch.grokModel === "string" ? patch.grokModel.trim() : "";
+  if (grokModel && !GROK_MODELS.includes(grokModel)) {
+    errors.push("Pick a Grok model from the list.");
   }
   const hasSpeed = patch.ttsSpeed != null && patch.ttsSpeed !== "";
   const ttsSpeed = hasSpeed ? Number(patch.ttsSpeed) : null;
@@ -787,6 +826,8 @@ export function validateFormPatch(patch) {
       ...(qwenModel ? { qwenModel } : {}),
       ...(qwenSpeaker ? { qwenSpeaker } : {}),
       ...(qaProvider ? { qaProvider } : {}),
+      ...(claudeModel ? { claudeModel } : {}),
+      ...(grokModel ? { grok: { model: grokModel, fast: grokModel, hard: grokModel } } : {}),
       tts: {
         ...(ttsEngine ? { engine: ttsEngine } : {}),
         voice: ttsVoice,

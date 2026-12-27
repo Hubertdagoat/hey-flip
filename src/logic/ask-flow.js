@@ -27,7 +27,7 @@ import { isPromptCanceled } from "./prompt-cancel.js";
 import { capSpokenAnswer, prepareSpeechText, splitSentences } from "./speech-text.js";
 import { CHECKING_X, askBubbleLabel, nextAskStep, speechTimingLines, spokenAskError, stripEscalate, thinkingLabel } from "./claude-messages.js";
 import { chainHistory, keepScreenshot, rememberChain, sameMonitorTargets } from "./follow-up.js";
-import { qaProviderLabel, resolveQaProvider } from "./qa-provider.js";
+import { QA_PROVIDER_OFF, qaProviderChosen, qaProviderLabel, resolveClaudeModel, resolveGrokModel, resolveQaProvider } from "./qa-provider.js";
 
 const MISSED = "Didn't catch that";
 const SORRY = "Sorry, I didn't catch that";
@@ -316,6 +316,12 @@ export function createAskFlow({
         return { action: "idle" };
       }
 
+      if (!qaProviderChosen(settings)) {
+        log("Ask: no API provider is on.");
+        await say(mine, QA_PROVIDER_OFF, { autoHideMs: 8000 });
+        return { action: "idle" };
+      }
+
       publish(mine, { state: "thinking", text: autoRoute ? "Thinking…" : thinkingLabel(tier) });
       onAnswerStart?.();
       try {
@@ -403,13 +409,7 @@ export function createAskFlow({
 
       function settingsFor(nextTier) {
         const provider = resolveQaProvider(settings);
-        const model = provider === "claude"
-          ? (nextTier === "hard"
-            ? (settings.models?.hard || settings.model)
-            : (settings.models?.fast || settings.model))
-          : (nextTier === "hard"
-            ? (settings.grok?.hard || "grok-4.3")
-            : (settings.grok?.fast || "grok-4.3"));
+        const model = provider === "claude" ? resolveClaudeModel(settings) : resolveGrokModel(settings);
         return { ...settings, tier: nextTier, model, qaProvider: provider };
       }
 

@@ -6,7 +6,9 @@ import { mergeSettings, validateFormPatch } from "../src/logic/settings.js";
 test("a partial file keeps the defaults and a bad effort is replaced", () => {
   const { settings, warnings } = mergeSettings({ model: "claude-haiku-5-5", effort: "turbo" });
   assert.equal(settings.model, "claude-haiku-5-5");
-  assert.equal(settings.qaProvider, "grok");
+  assert.equal(settings.qaProvider, "none");
+  assert.equal(settings.claudeModel, "claude-sonnet-5-5");
+  assert.equal(settings.grok.model, "grok-4.3");
   assert.equal(settings.grok.fast, "grok-4.3");
   assert.equal(settings.grok.effort.fast, "none");
   assert.equal(settings.effort, "low");
@@ -62,7 +64,7 @@ test("the settings form rejects a blank model", () => {
   assert.equal(result.ok, false);
 });
 
-test("the settings form keeps Grok or Claude as the answer provider", () => {
+test("the settings form keeps the API Selection provider and models", () => {
   const grok = validateFormPatch({
     characterMonitor: 1,
     vadSilenceMs: 1000,
@@ -71,9 +73,24 @@ test("the settings form keeps Grok or Claude as the answer provider", () => {
     sttEngine: "transformers",
     ttsRate: 0,
     qaProvider: "claude",
+    claudeModel: "claude-haiku-5-5",
+    grokModel: "grok-4.5",
   });
   assert.equal(grok.ok, true);
   assert.equal(grok.patch.qaProvider, "claude");
+  assert.equal(grok.patch.claudeModel, "claude-haiku-5-5");
+  assert.equal(grok.patch.grok.model, "grok-4.5");
+  const off = validateFormPatch({
+    characterMonitor: 1,
+    vadSilenceMs: 1000,
+    maxLongEdge: 1920,
+    effort: "low",
+    sttEngine: "transformers",
+    ttsRate: 0,
+    qaProvider: "none",
+  });
+  assert.equal(off.ok, true);
+  assert.equal(off.patch.qaProvider, "none");
   const bad = validateFormPatch({
     characterMonitor: 1,
     vadSilenceMs: 1000,
@@ -87,7 +104,7 @@ test("the settings form keeps Grok or Claude as the answer provider", () => {
   const switched = mergeSettings({ qaProvider: "claude" });
   assert.equal(switched.settings.qaProvider, "claude");
   const fallback = mergeSettings({ qaProvider: "other" });
-  assert.equal(fallback.settings.qaProvider, "grok");
+  assert.equal(fallback.settings.qaProvider, "none");
   assert.match(fallback.warnings.join(" "), /qaProvider/);
 });
 

@@ -4,7 +4,9 @@ const form = document.getElementById("form");
 const status = document.getElementById("status");
 
 function fill(settings) {
-  form.qaProvider.value = settings.qaProvider === "claude" ? "claude" : "grok";
+  form.qaProvider.value = settings.qaProvider === "claude" || settings.qaProvider === "grok" ? settings.qaProvider : "none";
+  form.claudeModel.value = settings.claudeModel === "claude-haiku-5-5" ? "claude-haiku-5-5" : "claude-sonnet-5-5";
+  form.grokModel.value = settings.grok?.model || "grok-4.3";
   form.modelsFast.value = settings.models.fast;
   form.modelsHard.value = settings.models.hard;
   form.effort.value = settings.effort;
@@ -36,6 +38,8 @@ form.addEventListener("submit", async (event) => {
   status.textContent = "Saving…";
   const result = await window.flipSettings.save({
     qaProvider: form.qaProvider.value,
+    claudeModel: form.claudeModel.value,
+    grokModel: form.grokModel.value,
     modelsFast: form.modelsFast.value,
     modelsHard: form.modelsHard.value,
     model: form.modelsHard.value,

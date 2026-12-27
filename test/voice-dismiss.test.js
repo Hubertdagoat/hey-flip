@@ -53,7 +53,7 @@ test("stop and done models run only while answering, and the first hit wins", ()
   assert.equal(firstDismiss(null, whisperHit).keyword, "done");
   assert.equal(firstDismiss(null, null).action, "ignore");
   assert.equal(voiceDismissOwwLog("stop", 0.93), 'Voice dismiss: openWakeWord heard "stop" (score 0.93).');
-  const settings = mergeSettings({}).settings;
+  const settings = mergeSettings({ qaProvider: "claude" }).settings;
   assert.equal(settings.voiceDismiss.engine, "both");
   assert.equal(settings.voiceDismiss.owwThreshold, 0.9);
   assert.equal(settings.voiceDismiss.owwPatience, 2);
@@ -200,6 +200,7 @@ test("voice dismiss stays armed while the answer voice is playing", async () => 
     },
     loadContext: () => ({
       settings: {
+        qaProvider: "claude",
         model: "m",
         models: { fast: "m" },
         characterMonitor: 1,

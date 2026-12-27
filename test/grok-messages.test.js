@@ -46,14 +46,24 @@ test("a Grok Fast request uses grok-4.3, effort none, and the Responses API shap
   assert.equal(body.tools[1].from_date, "2026-12-27");
 });
 
-test("Hard Grok uses effort low, and a later model cannot keep effort none", () => {
-  const hard = grokReasoningEffort({ ...mergeSettings({}).settings, tier: "hard" });
-  assert.equal(hard, "low");
-  const later = grokReasoningEffort({
-    ...mergeSettings({ grok: { fast: "grok-4.7", effort: { fast: "none" } } }).settings,
-    tier: "fast",
+test("Grok reasoning follows the selected model", () => {
+  assert.equal(grokReasoningEffort({ ...mergeSettings({}).settings, tier: "fast" }), "none");
+  assert.equal(grokReasoningEffort({ ...mergeSettings({ grok: { model: "grok-4.3" } }).settings }), "none");
+  assert.equal(grokReasoningEffort({ ...mergeSettings({ grok: { model: "grok-4.7" } }).settings }), "low");
+  assert.equal(grokReasoningEffort({ ...mergeSettings({ grok: { model: "grok-4.5" } }).settings }), "low");
+  assert.equal(grokReasoningEffort({ ...mergeSettings({ grok: { model: "grok-4.6" } }).settings }), "low");
+  assert.equal(grokReasoningEffort({ ...mergeSettings({ grok: { model: "grok-4.20-0309-reasoning" } }).settings }), "low");
+  assert.equal(grokReasoningEffort({ ...mergeSettings({ grok: { model: "grok-4.20-0309-non-reasoning" } }).settings }), null);
+  const omitted = buildGrokRequestBody({
+    settings: { ...mergeSettings({ grok: { model: "grok-4.20-0309-non-reasoning" } }).settings, tier: "fast" },
+    question: "hello",
+    images: [],
+    history: [],
+    webSearch: false,
+    xSearch: false,
   });
-  assert.equal(later, "low");
+  assert.equal(omitted.model, "grok-4.20-0309-non-reasoning");
+  assert.equal("reasoning" in omitted, false);
 });
 
 test("follow-up history keeps the first screenshot and the prior answer", () => {

@@ -96,7 +96,7 @@ export async function askGrok({
     xSearch: Boolean(apiKey),
   });
   const knobsTier = settings?.tier === "fast" ? "fast" : "hard";
-  log("info", `Grok model: ${body.model} (${knobsTier}, reasoning ${body.reasoning.effort}).`);
+  log("info", `Grok model: ${body.model} (${knobsTier}, reasoning ${body.reasoning?.effort || "off"}).`);
   log("info", `Question: ${question}`);
   const searchWhy = webSearch ? (searchRule || (knobsTier === "hard" ? "hard" : "matched")) : "off";
   log("info", webSearch ? `Web search on (${searchWhy}).` : "Web search off.");
