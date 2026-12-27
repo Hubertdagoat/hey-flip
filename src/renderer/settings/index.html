@@ -15,6 +15,15 @@
     </p>
 
     <label>
+      Answer with
+      <select name="qaProvider">
+        <option value="grok">Grok (xAI)</option>
+        <option value="claude">Claude (Anthropic)</option>
+      </select>
+    </label>
+    <p class="hint">Grok is the default and uses the xAI key. Claude uses the Anthropic key. Save, then ask a new question.</p>
+
+    <label>
       Fast model
       <input name="modelsFast" autocomplete="off" spellcheck="false">
     </label>

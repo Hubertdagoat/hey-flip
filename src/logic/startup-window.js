@@ -4,6 +4,7 @@
  */
 
 import { audioSettingsFromPayload } from "./audio-devices.js";
+import { QA_PROVIDERS } from "./qa-provider.js";
 
 export function startupWindowOptions() {
   return {
@@ -36,6 +37,11 @@ export function startupSettingsPatch(payload = {}) {
     const logLevel = String(payload.logLevel).trim().toLowerCase();
     if (!["error", "warn", "info", "debug"].includes(logLevel)) errors.push("Pick a log level.");
     else patch.logLevel = logLevel;
+  }
+  if (payload.qaProvider != null && String(payload.qaProvider).trim() !== "") {
+    const qaProvider = String(payload.qaProvider).trim().toLowerCase();
+    if (!QA_PROVIDERS.includes(qaProvider)) errors.push("Pick Grok or Claude.");
+    else patch.qaProvider = qaProvider;
   }
   if (errors.length) return { ok: false, errors, patch: null };
   return {

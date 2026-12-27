@@ -2,15 +2,15 @@
  * What happens after you finish talking.
  *
  * This file does not import Electron, so the steps can be tested on any
- * computer. index.js wires it to the real mic, screen capture, Claude, and
- * the voice.
+ * computer. index.js wires it to the real mic, screen capture, the selected
+ * model, and the voice.
  *
  * Order:
  *   1. Ignore silence (Whisper will invent words if we send it nothing).
  *   2. Transcribe.
  *   3. Pick one monitor from the words, or the screen under the mouse.
  *   4. Screenshot that monitor. Flip stays on screen.
- *   5. Ask Claude. A wake ask routes Fast or Hard from the question.
+ *   5. Ask Grok or Claude. A wake ask routes Fast or Hard from the question.
  *      Fast attaches web search when the question needs it.
  *      Hard always attaches web search, including after Fast escalates.
  *   6. Show the answer and speak it. A follow-up keeps the chain.
@@ -27,6 +27,7 @@ import { isPromptCanceled } from "./prompt-cancel.js";
 import { capSpokenAnswer, prepareSpeechText, splitSentences } from "./speech-text.js";
 import { CHECKING_X, askBubbleLabel, nextAskStep, speechTimingLines, spokenAskError, stripEscalate, thinkingLabel } from "./claude-messages.js";
 import { chainHistory, keepScreenshot, rememberChain, sameMonitorTargets } from "./follow-up.js";
+import { qaProviderLabel, resolveQaProvider } from "./qa-provider.js";
 
 const MISSED = "Didn't catch that";
 const SORRY = "Sorry, I didn't catch that";
@@ -310,7 +311,7 @@ export function createAskFlow({
       }
       const problem = transcriptProblems(transcript);
       if (problem.junk) {
-        log(`Ask: transcript still looks wrong (${problem.reasons.join(", ")}). Not asking Claude.`);
+        log(`Ask: transcript still looks wrong (${problem.reasons.join(", ")}). Not asking the model.`);
         await say(mine, SORRY, { autoHideMs: 8000 });
         return { action: "idle" };
       }
@@ -401,10 +402,15 @@ export function createAskFlow({
       let retriedWithoutSearch = false;
 
       function settingsFor(nextTier) {
-        const model = nextTier === "hard"
-          ? (settings.models?.hard || settings.model)
-          : (settings.models?.fast || settings.model);
-        return { ...settings, tier: nextTier, model };
+        const provider = resolveQaProvider(settings);
+        const model = provider === "claude"
+          ? (nextTier === "hard"
+            ? (settings.models?.hard || settings.model)
+            : (settings.models?.fast || settings.model))
+          : (nextTier === "hard"
+            ? (settings.grok?.hard || "grok-4.3")
+            : (settings.grok?.fast || "grok-4.3"));
+        return { ...settings, tier: nextTier, model, qaProvider: provider };
       }
 
       function searchChoice(nextTier, forceOff) {
@@ -461,7 +467,7 @@ export function createAskFlow({
 
       async function runModel(nextTier, choice) {
         const nextSettings = settingsFor(nextTier);
-        log(`Ask: asking Claude ${nextSettings.model} (${nextTier}, web search ${choice.on ? "on" : "off"}).`);
+        log(`Ask: asking ${qaProviderLabel(nextSettings.qaProvider)} ${nextSettings.model} (${nextTier}, web search ${choice.on ? "on" : "off"}).`);
         askedAt = Date.now();
         queuedSentence = false;
         const result = await answer({
@@ -494,7 +500,7 @@ export function createAskFlow({
         result = await runModel(tier, searchChoice(tier));
         noteCost(result);
       } catch (error) {
-        result = { text: "", error: error?.message || "Claude could not answer." };
+        result = { text: "", error: error?.message || "The model could not answer." };
       }
       if (mine !== generation) return;
 
@@ -519,7 +525,7 @@ export function createAskFlow({
             result = await runModel(tier, searchChoice(tier, true));
             noteCost(result);
           } catch (error) {
-            result = { text: "", error: error?.message || "Claude could not answer." };
+            result = { text: "", error: error?.message || "The model could not answer." };
           }
           continue;
         }
@@ -535,16 +541,16 @@ export function createAskFlow({
             result = await runModel("hard", searchChoice("hard"));
             noteCost(result);
           } catch (error) {
-            const raw = error?.message || "Claude could not answer.";
-            log(`Ask: Claude failed: ${raw}`);
+            const raw = error?.message || "The model could not answer.";
+            log(`Ask: ${qaProviderLabel(settings.qaProvider)} failed: ${raw}`);
             await say(mine, spokenAskError(raw));
             return;
           }
           continue;
         }
-        log(`Ask: Claude failed: ${step.reason}`);
+        log(`Ask: ${qaProviderLabel(settings.qaProvider)} failed: ${step.reason}`);
         await say(mine, step.reason === "empty answer"
-          ? "Claude sent back an empty answer. Try asking again."
+          ? `${qaProviderLabel(settings.qaProvider)} sent back an empty answer. Try asking again.`
           : spokenAskError(step.reason));
         return;
       }
@@ -555,9 +561,9 @@ export function createAskFlow({
         log(speechTimingLines({ askAt: answerClock, firstSpeechAt, fullAt }).first);
       }
       log(speechTimingLines({ askAt: answerClock, firstSpeechAt, fullAt }).full);
-      log(`Ask: Claude replied (${text.length} characters).`);
+      log(`Ask: ${qaProviderLabel(settings.qaProvider)} replied (${text.length} characters).`);
       if (!text) {
-        await say(mine, "Claude sent back an empty answer. Try asking again.");
+        await say(mine, `${qaProviderLabel(settings.qaProvider)} sent back an empty answer. Try asking again.`);
         return;
       }
 

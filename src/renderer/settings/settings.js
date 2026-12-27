@@ -4,6 +4,7 @@ const form = document.getElementById("form");
 const status = document.getElementById("status");
 
 function fill(settings) {
+  form.qaProvider.value = settings.qaProvider === "claude" ? "claude" : "grok";
   form.modelsFast.value = settings.models.fast;
   form.modelsHard.value = settings.models.hard;
   form.effort.value = settings.effort;
@@ -34,6 +35,7 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   status.textContent = "Saving…";
   const result = await window.flipSettings.save({
+    qaProvider: form.qaProvider.value,
     modelsFast: form.modelsFast.value,
     modelsHard: form.modelsHard.value,
     model: form.modelsHard.value,

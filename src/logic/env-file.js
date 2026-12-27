@@ -47,6 +47,7 @@ export function startupPublicState(settings, envText, { characterMinimized = fal
     ...startupKeyFlags(envKeyPresence(envText)),
     startWithWindows: settings?.startWithWindows !== false,
     voiceSpeed: Number.isFinite(Number(settings?.voiceSpeed)) ? Number(settings.voiceSpeed) : 1.2,
+    qaProvider: settings?.qaProvider === "claude" ? "claude" : "grok",
     logLevel: settings?.logLevel || "info",
     characterMinimized: Boolean(characterMinimized),
     audioInputDeviceId: typeof settings?.audioInputDeviceId === "string" ? settings.audioInputDeviceId : "",

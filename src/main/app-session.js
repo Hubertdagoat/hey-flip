@@ -56,7 +56,9 @@ import {
 } from "../logic/voice-dismiss.js";
 import { WHISPER_DISMISS_PROMPT } from "../logic/stt-plan.js";
 import { transcribePcm, prewarmSpeech, disposeSpeech, preemptRollingWhisper } from "./transcribe.js";
-import { askClaude } from "./claude.js";
+import { askModel } from "./ask-model.js";
+import { grokCostUsd } from "../logic/grok-messages.js";
+import { resolveQaProvider } from "../logic/qa-provider.js";
 import { createTts } from "./tts.js";
 import { createQwenSidecar } from "./qwen-sidecar.js";
 import { startRetentionLoop } from "./retention-loop.js";
@@ -323,9 +325,16 @@ export async function startSession({ isQuitting, onQuit }) {
         capturing = false;
       }
     },
-    answer: (input) => askClaude({
+    answer: (input) => askModel({
       ...input,
-      onUsage: (usage, model) => {
+      onUsage: (usage, model, extra) => {
+        if (extra?.provider === "grok" || resolveQaProvider(input.settings) === "grok") {
+          const usd = Number.isFinite(Number(extra?.costUsd)) ? Number(extra.costUsd) : grokCostUsd(usage);
+          const today = recordExtraUsd(usd);
+          log("info", `Cost: this call ${formatCostUsd(usd)}. ${formatTrayCost(today)}.`);
+          tray.refresh();
+          return { usd, today };
+        }
         const cost = recordUsage({
           usage,
           prices: input.settings.models?.prices,
@@ -333,6 +342,7 @@ export async function startSession({ isQuitting, onQuit }) {
         });
         log("info", `Cost: this call ${formatCostUsd(cost.usd)}. ${formatTrayCost(cost.today)}.`);
         tray.refresh();
+        return cost;
       },
     }),
     speak: tts,
@@ -443,6 +453,7 @@ export async function startSession({ isQuitting, onQuit }) {
       flipPaused,
       startWithWindows: settings.startWithWindows !== false,
       wakeListen: settings.wakeListen !== false,
+      qaProvider: resolveQaProvider(settings),
     };
     const voice = settings.voice === "kokoro" ? "kokoro" : "serena";
     const qwenModel = settings.qwenModel === "1.7B" ? "1.7B" : "0.6B";
@@ -589,6 +600,13 @@ export async function startSession({ isQuitting, onQuit }) {
       updateSettings({ startWithWindows: Boolean(enabled) });
       applyLogin(Boolean(enabled));
       log("info", enabled ? "Start with Windows turned on." : "Start with Windows turned off.");
+      tray.refresh();
+    },
+    onQaProvider: (provider) => {
+      const next = resolveQaProvider({ qaProvider: provider });
+      if (resolveQaProvider(getSettings()) === next) return;
+      updateSettings({ qaProvider: next });
+      log("info", `Answer provider set to ${next === "claude" ? "Claude" : "Grok"}.`);
       tray.refresh();
     },
     onBringHere: () => bringToPrimary(),

@@ -22,6 +22,8 @@ export const QWEN_MODELS = ["0.6B", "1.7B"];
 export const QWEN_SPEAKERS = ["Aiden", "Ryan", "Serena"];
 export const VOICE_SPEEDS = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5];
 export const LOG_LEVELS = ["error", "warn", "info", "debug"];
+export const QA_PROVIDERS = ["grok", "claude"];
+export const GROK_EFFORTS = ["none", "low", "medium", "high", "xhigh"];
 
 /** Title-case speaker, or "" when the text is not one of the three. */
 export function qwenSpeakerName(value) {
@@ -37,6 +39,14 @@ export const DEFAULT_SETTINGS = {
     "Monitor 1 is the primary screen. The others are numbered left to right, then top to bottom. Flip flashes the numbers when it starts.",
     "The API key does not go here. It goes in the .env file.",
   ],
+  // grok answers with xAI. claude keeps the Anthropic path.
+  qaProvider: "grok",
+  grok: {
+    fast: "grok-4.3",
+    hard: "grok-4.3",
+    // none is only valid on grok-4.3. Fast uses it so the voice starts sooner.
+    effort: { fast: "none", hard: "low" },
+  },
   model: "claude-sonnet-5-5",
   models: {
     fast: "claude-haiku-5-5",
@@ -522,8 +532,35 @@ export function mergeSettings(user) {
     warnings.push(`models.thinking.hard "${thinkingSource.hard}" is not supported. Using ${hardThinking}.`);
   }
 
+  const qaProvider = pickEnum(
+    typeof source.qaProvider === "string" ? source.qaProvider.trim().toLowerCase() : "",
+    QA_PROVIDERS,
+    defaults.qaProvider,
+  );
+  if ("qaProvider" in source && source.qaProvider != null && source.qaProvider !== "" && qaProvider !== String(source.qaProvider).trim().toLowerCase()) {
+    warnings.push(`qaProvider "${source.qaProvider}" is not grok or claude. Using ${qaProvider}.`);
+  }
+  const grokSource = source.grok && typeof source.grok === "object" ? source.grok : {};
+  const grokEffortSource = grokSource.effort && typeof grokSource.effort === "object" ? grokSource.effort : {};
+  const grokFast = pickString(grokSource.fast, defaults.grok.fast);
+  const grokHard = pickString(grokSource.hard, defaults.grok.hard);
+  const grokFastEffort = pickEnum(grokEffortSource.fast, GROK_EFFORTS, defaults.grok.effort.fast);
+  const grokHardEffort = pickEnum(grokEffortSource.hard, GROK_EFFORTS, defaults.grok.effort.hard);
+  if ("fast" in grokEffortSource && grokFastEffort !== grokEffortSource.fast) {
+    warnings.push(`grok.effort.fast "${grokEffortSource.fast}" is not supported. Using ${grokFastEffort}.`);
+  }
+  if ("hard" in grokEffortSource && grokHardEffort !== grokEffortSource.hard) {
+    warnings.push(`grok.effort.hard "${grokEffortSource.hard}" is not supported. Using ${grokHardEffort}.`);
+  }
+
   const settings = {
     notes: Array.isArray(source.notes) ? source.notes.map(String) : clone(defaults.notes),
+    qaProvider,
+    grok: {
+      fast: grokFast,
+      hard: grokHard,
+      effort: { fast: grokFastEffort, hard: grokHardEffort },
+    },
     model: pickString(source.model, hardModel),
     models: {
       fast: fastModel,
@@ -711,6 +748,10 @@ export function validateFormPatch(patch) {
   if (ttsEngine === "kokoro" && ttsVoice && !KOKORO_VOICES.includes(ttsVoice)) {
     errors.push("Pick a Kokoro voice: af_heart, af_bella, af_nicole, or af_sky.");
   }
+  const qaProvider = typeof patch.qaProvider === "string" ? patch.qaProvider.trim().toLowerCase() : "";
+  if (qaProvider && !QA_PROVIDERS.includes(qaProvider)) {
+    errors.push('Answer provider must be "grok" or "claude".');
+  }
   const hasSpeed = patch.ttsSpeed != null && patch.ttsSpeed !== "";
   const ttsSpeed = hasSpeed ? Number(patch.ttsSpeed) : null;
   if (hasSpeed && (!Number.isFinite(ttsSpeed) || ttsSpeed < 0.5 || ttsSpeed > 2)) {
@@ -745,6 +786,7 @@ export function validateFormPatch(patch) {
       },
       ...(qwenModel ? { qwenModel } : {}),
       ...(qwenSpeaker ? { qwenSpeaker } : {}),
+      ...(qaProvider ? { qaProvider } : {}),
       tts: {
         ...(ttsEngine ? { engine: ttsEngine } : {}),
         voice: ttsVoice,

@@ -625,6 +625,7 @@ export function spokenAskError(message) {
   if (/extra inputs are not permitted/i.test(text)) return CLAUDE_FRIENDLY_ERROR;
   if (/messages\.\d/i.test(text)) return CLAUDE_FRIENDLY_ERROR;
   if (/server_tool_use/i.test(text)) return CLAUDE_FRIENDLY_ERROR;
+  if (/xai returned an error/i.test(text)) return CLAUDE_FRIENDLY_ERROR;
   return text;
 }
 

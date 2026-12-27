@@ -185,7 +185,7 @@ test("the Discord Webhook pill uses the same optional tag as ElevenLabs", () => 
   assert.equal(eleven.includes(tag), true);
   assert.equal(discord.includes(tag), true);
   assert.equal(grok.includes(tag), true);
-  assert.match(grok, /class="grok-hint">Recommended — unlocks X search and Flip's best voice \(otherwise free local Kokoro\)\./);
+  assert.match(grok, /class="grok-hint">Needed for Grok answers, X search, and Flip's best voice\. Claude answers need the Claude key\./);
   assert.match(css, /\.grok-hint \{[\s\S]*#ff9a52/);
   assert.match(css, /\.eleven-pill \{ position: relative; \}/);
   assert.match(css, /\.discord-pill \{[\s\S]*position: relative;/);
@@ -233,11 +233,14 @@ test("startup preferences drop Log Level and the two pills fill the stack", () =
   assert.equal(prefs.includes('id="level"'), false);
   assert.match(prefs, /Start with Windows/);
   assert.match(prefs, /Voice Speed/);
+  assert.match(prefs, /Answer with/);
+  assert.match(prefs, /id="qa-provider"/);
+  assert.match(page, /qaProvider/);
   assert.equal(page.includes('getElementById("level")'), false);
   assert.equal(page.includes("logLevel"), false);
   assert.match(css, /\.pref-pills,\s*\.control-pills \{[\s\S]*height: 176px;/);
-  assert.match(css, /\.pref-pills \{ gap: 12px; \}/);
-  assert.match(css, /\.pref-pills \.pill \{[\s\S]*flex: 1;[\s\S]*height: 82px;/);
+  assert.match(css, /\.pref-pills \{ gap: 10px; \}/);
+  assert.match(css, /\.pref-pills \.pill \{[\s\S]*flex: 1;[\s\S]*height: 52px;/);
   assert.match(css, /\.control-pills \.action \{ height: 52px; \}/);
 });
 

@@ -307,11 +307,11 @@ h2 {
   height: 176px;
 }
 
-.pref-pills { gap: 12px; }
+.pref-pills { gap: 10px; }
 
 .pref-pills .pill {
   flex: 1;
-  height: 82px;
+  height: 52px;
 }
 
 .pref-pills .name.wide { font-size: 15px; }

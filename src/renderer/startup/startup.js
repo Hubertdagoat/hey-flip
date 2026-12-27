@@ -2,6 +2,7 @@
 
 import { layoutMonitors, numberDisplays, toggleMonitorVisibility } from "../../logic/monitor-choices.js";
 import { keyFieldView } from "../../logic/startup-window.js";
+import { nextQaProvider, qaProviderLabel, resolveQaProvider } from "../../logic/qa-provider.js";
 import {
   deviceCountLabel,
   deviceRowModel,
@@ -16,11 +17,13 @@ const commands = document.getElementById("commands");
 const monitorsView = document.getElementById("monitors");
 const login = document.getElementById("login");
 const speedButton = document.getElementById("speed");
+const providerButton = document.getElementById("qa-provider");
 const note = document.getElementById("local-note");
 const saveButton = document.getElementById("save");
 const minimizeButton = document.getElementById("minimize");
 
 let speed = 1.2;
+let qaProvider = "grok";
 
 function formatSpeed(value) {
   return `${Number(value).toFixed(1)}×`;
@@ -40,6 +43,7 @@ function payload() {
     keys,
     startWithWindows: login.getAttribute("aria-checked") === "true",
     voiceSpeed: speed,
+    qaProvider,
     audioInput: choiceForSave(inputChoice, inputSaved),
     audioOutput: choiceForSave(outputChoice, outputSaved),
   };
@@ -56,6 +60,8 @@ function applyState(state) {
   login.setAttribute("aria-checked", state.startWithWindows === false ? "false" : "true");
   speed = SPEEDS.find((item) => Math.abs(item - Number(state.voiceSpeed)) < 0.001) ?? 1.2;
   speedButton.textContent = formatSpeed(speed);
+  qaProvider = resolveQaProvider(state);
+  providerButton.textContent = qaProviderLabel(qaProvider);
   const fields = keyFieldView(state);
   for (const input of document.querySelectorAll("input[data-key]")) {
     const view = fields[input.dataset.key];
@@ -85,6 +91,11 @@ speedButton.addEventListener("click", () => {
   const index = SPEEDS.findIndex((item) => Math.abs(item - speed) < 0.001);
   speed = SPEEDS[(index + 1) % SPEEDS.length];
   speedButton.textContent = formatSpeed(speed);
+});
+
+providerButton.addEventListener("click", () => {
+  qaProvider = nextQaProvider(qaProvider);
+  providerButton.textContent = qaProviderLabel(qaProvider);
 });
 
 let monitorList = [];

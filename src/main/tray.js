@@ -9,7 +9,7 @@ import { ASSETS } from "./paths.js";
 import { TRAY_VOICES } from "../logic/tts-router.js";
 import { QWEN_MODELS, QWEN_SPEAKERS } from "../logic/settings.js";
 
-export function createTray({ getState, onFlipPauseToggle, onPauseToggle, onWakeListen, onVoice, onQwenModel, onQwenSpeaker, onStartWithWindows, onBringHere, onOpenRecycle, onOpenSettings, onQuit }) {
+export function createTray({ getState, onFlipPauseToggle, onPauseToggle, onWakeListen, onVoice, onQwenModel, onQwenSpeaker, onQaProvider, onStartWithWindows, onBringHere, onOpenRecycle, onOpenSettings, onQuit }) {
   const image = nativeImage.createFromPath(path.join(ASSETS, "tray.png"));
   const tray = new Tray(image.resize({ width: 32, height: 32 }));
 
@@ -38,6 +38,23 @@ export function createTray({ getState, onFlipPauseToggle, onPauseToggle, onWakeL
         type: "checkbox",
         checked: state.wakeListen !== false,
         click: (item) => onWakeListen(item.checked),
+      },
+      {
+        label: "Answer with",
+        submenu: [
+          {
+            label: "Grok",
+            type: "radio",
+            checked: state.qaProvider !== "claude",
+            click: () => onQaProvider?.("grok"),
+          },
+          {
+            label: "Claude",
+            type: "radio",
+            checked: state.qaProvider === "claude",
+            click: () => onQaProvider?.("claude"),
+          },
+        ],
       },
       {
         label: "Voice",
