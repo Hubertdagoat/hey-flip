@@ -314,6 +314,61 @@ h2 {
   height: 82px;
 }
 
+.api-selection {
+  margin-top: 18px;
+}
+
+.api-choice-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.api-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.api-choice .pill {
+  height: 52px;
+}
+
+.model-chooser {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 220, 190, 0.26);
+  background: rgba(18, 18, 20, 0.62);
+  color: #f0d2b8;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.model-chooser[hidden] { display: none; }
+
+.model-chooser select {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 220, 190, 0.26);
+  background: rgba(0, 0, 0, 0.30);
+  color: #fff8f2;
+  font: 13px "Segoe UI", "Helvetica Neue", sans-serif;
+}
+
+.grok-pill .name {
+  width: auto;
+  flex: 0 1 210px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
 .pref-pills .name.wide { font-size: 15px; }
 
 .pref-pills .value { font-size: 18px; }

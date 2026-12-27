@@ -87,9 +87,9 @@
             </div>
             <div class="grok-block">
               <div class="api-row">
-                <label class="pill">
+                <label class="pill grok-pill">
                   <span class="optional">*optional</span>
-                  <span class="name">Grok / xAI</span>
+                  <span class="name">Grok / xAI (voice & Grok chat)</span>
                   <input name="xai" type="password" autocomplete="off" spellcheck="false" data-key="xai">
                 </label>
                 <button type="button" class="api-link-btn" data-provider="xai" title="Open Grok / xAI API keys in browser" aria-label="Open Grok / xAI API keys in browser">
@@ -98,7 +98,7 @@
                   </svg>
                 </button>
               </div>
-              <p class="grok-hint">Recommended — unlocks X search and Flip's best voice (otherwise free local Kokoro).</p>
+              <p class="grok-hint">Used for Flip's voice and Grok chat. Still needed for voice when Claude is answering.</p>
             </div>
             <div class="discord-row">
               <label class="pill discord-pill">
@@ -154,6 +154,46 @@
           </div>
         </section>
       </div>
+
+      <section class="api-selection">
+        <h2>API Selection</h2>
+        <div class="api-choice-row">
+          <div class="api-choice">
+            <div class="pill">
+              <span class="name wide">Claude</span>
+              <button type="button" class="switch" id="api-claude" role="switch" aria-checked="false" aria-label="Claude">
+                <span class="knob"></span>
+              </button>
+            </div>
+            <label class="model-chooser" id="claude-model-wrap" hidden>
+              <span>Claude model</span>
+              <select id="claude-model" aria-label="Claude model">
+                <option value="claude-sonnet-5-5">claude-sonnet-5-5</option>
+                <option value="claude-haiku-5-5">claude-haiku-5-5</option>
+              </select>
+            </label>
+          </div>
+          <div class="api-choice">
+            <div class="pill">
+              <span class="name wide">Grok API</span>
+              <button type="button" class="switch" id="api-grok" role="switch" aria-checked="false" aria-label="Grok API">
+                <span class="knob"></span>
+              </button>
+            </div>
+            <label class="model-chooser" id="grok-model-wrap" hidden>
+              <span>Grok model</span>
+              <select id="grok-model" aria-label="Grok model">
+                <option value="grok-4.3">grok-4.3</option>
+                <option value="grok-4.20-0309-non-reasoning">grok-4.20-0309-non-reasoning</option>
+                <option value="grok-4.20-0309-reasoning">grok-4.20-0309-reasoning</option>
+                <option value="grok-4.5">grok-4.5</option>
+                <option value="grok-4.6">grok-4.6</option>
+                <option value="grok-4.7">grok-4.7</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </section>
 
       <footer class="bar">
         <p class="local">

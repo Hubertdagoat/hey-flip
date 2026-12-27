@@ -8,8 +8,9 @@ import { Menu, Tray, nativeImage } from "electron";
 import { ASSETS } from "./paths.js";
 import { TRAY_VOICES } from "../logic/tts-router.js";
 import { QWEN_MODELS, QWEN_SPEAKERS } from "../logic/settings.js";
+import { CLAUDE_MODELS, GROK_MODELS } from "../logic/qa-provider.js";
 
-export function createTray({ getState, onFlipPauseToggle, onPauseToggle, onWakeListen, onVoice, onQwenModel, onQwenSpeaker, onStartWithWindows, onBringHere, onOpenRecycle, onOpenSettings, onQuit }) {
+export function createTray({ getState, onFlipPauseToggle, onPauseToggle, onWakeListen, onVoice, onQwenModel, onQwenSpeaker, onQaProvider, onClaudeModel, onGrokModel, onStartWithWindows, onBringHere, onOpenRecycle, onOpenSettings, onQuit }) {
   const image = nativeImage.createFromPath(path.join(ASSETS, "tray.png"));
   const tray = new Tray(image.resize({ width: 32, height: 32 }));
 
@@ -38,6 +39,42 @@ export function createTray({ getState, onFlipPauseToggle, onPauseToggle, onWakeL
         type: "checkbox",
         checked: state.wakeListen !== false,
         click: (item) => onWakeListen(item.checked),
+      },
+      {
+        label: "API Selection",
+        submenu: [
+          {
+            label: "Claude",
+            type: "checkbox",
+            checked: state.qaProvider === "claude",
+            click: (item) => onQaProvider?.(item.checked ? "claude" : "none"),
+          },
+          {
+            label: "Grok API",
+            type: "checkbox",
+            checked: state.qaProvider === "grok",
+            click: (item) => onQaProvider?.(item.checked ? "grok" : "none"),
+          },
+          { type: "separator" },
+          {
+            label: "Claude model",
+            submenu: CLAUDE_MODELS.map((id) => ({
+              label: id,
+              type: "radio",
+              checked: (state.claudeModel || "claude-sonnet-5-5") === id,
+              click: () => onClaudeModel?.(id),
+            })),
+          },
+          {
+            label: "Grok model",
+            submenu: GROK_MODELS.map((id) => ({
+              label: id,
+              type: "radio",
+              checked: (state.grokModel || "grok-4.3") === id,
+              click: () => onGrokModel?.(id),
+            })),
+          },
+        ],
       },
       {
         label: "Voice",

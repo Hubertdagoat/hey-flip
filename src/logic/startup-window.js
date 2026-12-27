@@ -4,11 +4,12 @@
  */
 
 import { audioSettingsFromPayload } from "./audio-devices.js";
+import { CLAUDE_MODELS, GROK_MODELS, QA_PROVIDERS } from "./qa-provider.js";
 
 export function startupWindowOptions() {
   return {
     width: 1160,
-    height: 680,
+    height: 820,
     center: true,
     show: false,
     resizable: false,
@@ -36,6 +37,22 @@ export function startupSettingsPatch(payload = {}) {
     const logLevel = String(payload.logLevel).trim().toLowerCase();
     if (!["error", "warn", "info", "debug"].includes(logLevel)) errors.push("Pick a log level.");
     else patch.logLevel = logLevel;
+  }
+  if (payload.qaProvider != null) {
+    const raw = String(payload.qaProvider).trim().toLowerCase();
+    const qaProvider = raw === "" || raw === "null" ? "none" : raw;
+    if (!QA_PROVIDERS.includes(qaProvider)) errors.push("Pick Claude or Grok API, or leave both off.");
+    else patch.qaProvider = qaProvider;
+  }
+  if (payload.claudeModel != null && String(payload.claudeModel).trim() !== "") {
+    const claudeModel = String(payload.claudeModel).trim();
+    if (!CLAUDE_MODELS.includes(claudeModel)) errors.push("Pick a Claude model.");
+    else patch.claudeModel = claudeModel;
+  }
+  if (payload.grokModel != null && String(payload.grokModel).trim() !== "") {
+    const grokModel = String(payload.grokModel).trim();
+    if (!GROK_MODELS.includes(grokModel)) errors.push("Pick a Grok model.");
+    else patch.grok = { model: grokModel, fast: grokModel, hard: grokModel };
   }
   if (errors.length) return { ok: false, errors, patch: null };
   return {
